@@ -8,6 +8,8 @@ module Zakat
       def deduct_debts? = raise(NotImplementedError)
       def allows_early_payment? = raise(NotImplementedError)
       def hawl_checker = raise(NotImplementedError) # -> class with .new(accounts:, currency:, zakat_date:, nisab_on:)
+      def interest_policy = raise(NotImplementedError) # -> :exclude_and_purify
+      def joint_ownership_policy = raise(NotImplementedError) # -> :each_owner_own_share
     end
   end
 end
