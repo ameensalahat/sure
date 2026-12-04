@@ -1,0 +1,16 @@
+<%# locals: (question:) %>
+<% name = question.security ? (question.security.name.presence || question.security.ticker) : question.account.name %>
+<%= styled_form_with url: zakat_answers_path, method: :patch, scope: :zakat_answer, class: "space-y-2" do |form| %>
+  <%= form.hidden_field :question_key, value: question.key %>
+  <%= form.hidden_field :account_id, value: question.account.id %>
+  <% if question.security %>
+    <%= form.hidden_field :security_id, value: question.security.id %>
+  <% end %>
+  <%= form.select :value,
+        question.options.map { |option| [ t(option[:label_key]), option[:value] ] },
+        { label: t("zakat.answers.questions.#{question.key}.label", name: name), selected: question.answer, include_blank: t("zakat.answers.form.no_answer") } %>
+  <% if question.key == :other_asset_kind %>
+    <%= form.text_field :description, label: t("zakat.answers.form.description"), value: question.note %>
+  <% end %>
+  <%= form.submit t("zakat.answers.form.submit") %>
+<% end %>
