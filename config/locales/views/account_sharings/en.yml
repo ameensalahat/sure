@@ -23,7 +23,10 @@ en:
       include_in_finances: Include in my budgets & reports
       exclude_from_finances: Exclude from my budgets & reports
       finance_toggle_description: Count this account in your net worth, budgets, and reports
+      ownership_percent: Zakat ownership share (%)
+      owner_keeps: "Owner keeps %{percent} for zakat. Net worth and reports are unchanged."
     update:
       success: Sharing settings updated
       not_owner: Only the account owner can manage sharing
       finance_toggle_success: Finance inclusion preference updated
+      invalid_percent: "Sharing was not saved: %{error}"

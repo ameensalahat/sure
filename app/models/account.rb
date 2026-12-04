@@ -19,6 +19,7 @@ class Account < ApplicationRecord
   belongs_to :import, optional: true
 
   has_many :account_shares, dependent: :destroy
+  has_many :account_ownerships, dependent: :delete_all
   has_many :shared_users, through: :account_shares, source: :user
   has_many :import_mappings, as: :mappable, dependent: :destroy, class_name: "Import::Mapping"
   has_many :entries, dependent: :destroy
@@ -984,6 +985,9 @@ class Account < ApplicationRecord
   def owned_by?(user)
     user.present? && owner_id == user.id
   end
+
+  # Who owns how much of this account (zakat only).
+  def ownership = Account::Ownership.new(self)
 
   def shared_with?(user)
     return false if user.nil?

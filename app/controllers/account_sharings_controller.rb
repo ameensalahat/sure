@@ -4,6 +4,7 @@ class AccountSharingsController < ApplicationController
   def show
     @family_members = Current.family.users.where.not(id: @account.owner_id).where(active: true)
     @account_shares = @account.account_shares.includes(:user).index_by(&:user_id)
+    @ownership = @account.ownership if Current.user.preview_features_enabled?
   end
 
   def update
@@ -41,12 +42,26 @@ class AccountSharingsController < ApplicationController
           share.destroy!
         end
       end
+
+      # A member who is no longer shared with holds no zakat share.
+      @account.account_ownerships.where.not(user_id: @account.account_shares.select(:user_id)).delete_all
+      update_ownership_percents! if Current.user.preview_features_enabled?
     end
 
     redirect_back_or_to accounts_path, notice: t("account_sharings.update.success")
+  rescue Account::Ownership::InvalidShare => e
+    redirect_back_or_to account_sharing_path(@account), alert: t("account_sharings.update.invalid_percent", error: e.message)
   end
 
   private
+
+    # Zakat ownership shares (preview). Each shared member may hold a
+    # percent; the owner keeps the rest. Raises InvalidShare, which rolls
+    # the whole update back.
+    def update_ownership_percents!
+      shared = sharing_members_params.select { |member| ActiveModel::Type::Boolean.new.cast(member[:shared]) }
+      @account.ownership.replace!(shared.to_h { |member| [ member[:user_id], member[:percent] ] })
+    end
 
     def set_account
       @account = Current.user.accessible_accounts.find(params[:account_id])
@@ -56,7 +71,7 @@ class AccountSharingsController < ApplicationController
       return [] unless params.dig(:sharing, :members)
 
       params.require(:sharing).permit(
-        members: [ :user_id, :shared, :permission ]
+        members: [ :user_id, :shared, :permission, :percent ]
       )[:members]&.values || []
     end
 end

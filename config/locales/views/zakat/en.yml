@@ -14,6 +14,7 @@ en:
       madhhab: Madhhab
       start_date: Hawl start
       zakat_date: Zakat date
+      gross_assets: Gross assets on the zakat date
       statuses:
         due: Zakat is due
         not_due: Zakat is not due
@@ -39,8 +40,10 @@ en:
       lines: Accounts
       columns:
         account: Account
+        security: Holding
         currency: Currency
         amount: Amount
+        share: Your share
         converted: Converted
         treatment: Treatment
         reason: Reason
@@ -51,19 +54,23 @@ en:
         exempt: Exempt
         deductible: Deducted
         needs_answer: Needs your answer
+        purify: Purify (give away in full)
       totals: Totals
       zakatable_total: Zakatable total
+      add_back: Zakat already paid this hawl, added back
       deductible_total: Deducted total
       net: Net
       zakat_due: Zakat due
       already_paid: Already paid
       remaining: Remaining
+      purify_total: Interest to give away (not zakat)
       hawl: Hawl
       net_at_start: Net at start
       nisab_at_start: Nisab at start
       net_at_end: Net at end
       nisab_at_end: Nisab at end
       reached_zero_on: Reached zero on
+      purify_interest: Give away interest
       record_payment: Record a zakat payment
       payment_account: Paid from
       payment_amount: Amount

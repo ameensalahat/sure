@@ -111,6 +111,45 @@ class Zakat::Madhhab::Hanafi::HawlTest < ActiveSupport::TestCase
     assert_equal :missing_prices, checker.reason
   end
 
+  test "each account counts at the user's share, minus held interest at the start and end" do
+    create_balance(account: @bank, date: @start_date, balance: 60_000)
+
+    checker = Zakat::Madhhab::Hanafi::Hawl.new(
+      accounts: { @bank => :zakatable }, currency: "ILS", zakat_date: @zakat_date, nisab_on: ->(_date) { @nisab },
+      percents: { @bank.id => BigDecimal(50) },
+      interest_on: ->(_account, _date) { Money.new(2_000, "ILS") }, interest_accounts: [ @bank ]
+    )
+
+    assert checker.complete?
+    assert_equal Money.new(29_000, "ILS"), checker.detail[:net_at_start]
+    assert_equal Money.new(29_000, "ILS"), checker.detail[:net_at_end]
+  end
+
+  test "the last day takes its value from the valuation" do
+    create_balance(account: @bank, date: @start_date, balance: 30_000)
+    valuation = stub(balance: Money.new(40_000, "ILS"))
+
+    checker = Zakat::Madhhab::Hanafi::Hawl.new(
+      accounts: { @bank => :zakatable }, currency: "ILS", zakat_date: @zakat_date, nisab_on: ->(_date) { @nisab },
+      valuation: valuation
+    )
+
+    assert_equal Money.new(30_000, "ILS"), checker.detail[:net_at_start]
+    assert_equal Money.new(40_000, "ILS"), checker.detail[:net_at_end]
+  end
+
+  test "interest without an exchange rate is missing prices, never zero" do
+    create_balance(account: @bank, date: @start_date, balance: 30_000)
+    no_rate = ->(_account, date) { raise Money::ConversionError.new(from_currency: "USD", to_currency: "ILS", date: date) }
+
+    checker = Zakat::Madhhab::Hanafi::Hawl.new(
+      accounts: { @bank => :zakatable }, currency: "ILS", zakat_date: @zakat_date, nisab_on: ->(_date) { @nisab },
+      interest_on: no_rate, interest_accounts: [ @bank ]
+    )
+
+    assert_equal :missing_prices, checker.reason
+  end
+
   private
     def account!(name, currency: "ILS", accountable: Depository.new)
       @family.accounts.create!(name: name, accountable: accountable, currency: currency, balance: 0, owner: @user)

@@ -5,7 +5,13 @@ class ZakatController < ApplicationController
 
   def show
     @result = Zakat::Calculator.new(user: Current.user, family: Current.family).result
+    return redirect_to(edit_zakat_settings_path) if @result.status == :disabled
+
     @currency = Current.family.primary_currency_code
     @payment_accounts = Current.family.accounts.visible.where(owner_id: Current.user.id).order(:name)
+    # Interest is given away from the account it is in, by that account's owner.
+    @purify_rows = @result.lines.select do |row|
+      row.line.treatment == :purify && row.line.amount && @payment_accounts.include?(row.line.account)
+    end
   end
 end

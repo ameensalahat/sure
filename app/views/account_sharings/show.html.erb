@@ -43,6 +43,17 @@
                   </div>
                 </div>
               </div>
+              <% if @ownership %>
+                <div class="flex items-center justify-between gap-4 px-4 pt-2">
+                  <label for="sharing_members_<%= index %>_percent" class="text-xs text-secondary"><%= t(".ownership_percent") %></label>
+                  <input type="number" id="sharing_members_<%= index %>_percent" name="sharing[members][<%= index %>][percent]"
+                         value="<%= @ownership.member_percents[member.id]&.to_s("F") %>" min="0" max="100" step="0.01" autocomplete="off"
+                         class="text-sm border border-primary rounded-lg px-3 py-1.5 bg-container text-primary w-24 text-right">
+                </div>
+              <% end %>
+            <% end %>
+            <% if @ownership %>
+              <p class="text-xs text-secondary px-4 pt-3 pb-1"><%= t(".owner_keeps", percent: number_to_percentage(@ownership.owner_percent, strip_insignificant_zeros: true)) %></p>
             <% end %>
           </div>
           <div class="flex justify-end">
