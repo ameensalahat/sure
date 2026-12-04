@@ -9,6 +9,9 @@ module Zakat
       def deduct_debts? = raise(NotImplementedError)
       def allows_early_payment? = raise(NotImplementedError)
       def hawl_checker = raise(NotImplementedError) # -> class with .new(accounts:, currency:, zakat_date:, nisab_on:)
+      # The questions the user can answer for this account, as
+      # [[question_key, security_or_nil], ...]
+      def questions(account, settings:, valuation:) = raise(NotImplementedError)
       def interest_policy = raise(NotImplementedError) # -> :exclude_and_purify
       def joint_ownership_policy = raise(NotImplementedError) # -> :each_owner_own_share
     end

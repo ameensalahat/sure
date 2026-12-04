@@ -3,6 +3,7 @@ module Zakat
     class Hanafi < Base
       def key = "hanafi"
       def classify(account, settings:, valuation:) = AccountRules.new(settings, valuation: valuation).classify(account)
+      def questions(account, settings:, valuation:) = AccountRules.new(settings, valuation: valuation).questions(account)
       def deduct_debts? = true            # zakat-rulings.md: Debt deduction, hanafi
       def allows_early_payment? = true    # zakat-rulings.md: Paying zakat early
       def hawl_checker = Hawl

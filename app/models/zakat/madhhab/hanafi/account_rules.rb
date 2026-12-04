@@ -182,6 +182,9 @@ module Zakat
           rule[:interest] ? mark_interest_found(lines) : lines
         end
 
+        # Filled in Phase 3: the user questions each rule depends on.
+        def questions(_account) = []
+
         private
           def matches?(rule, account)
             return false if rule[:account_type] && rule[:account_type] != account.accountable_type
