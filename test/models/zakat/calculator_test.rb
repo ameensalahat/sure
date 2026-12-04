@@ -179,6 +179,71 @@ class Zakat::CalculatorTest < ActiveSupport::TestCase
     assert_equal Money.new(30_000, "ILS"), result.gross_assets
   end
 
+  test "the alternative is the same net under the other nisab basis" do
+    bank = account!("Bank", Depository.new(subtype: "checking"))
+    create_balance(account: bank, date: @start_date, balance: 10_000)
+    Zakat::Madhhab.stubs(:for).returns(FakeRules.new(bank.id => [ [ :zakatable, 10_000 ] ]))
+
+    result = calculator.result
+
+    assert_equal :not_due, result.status
+    assert_equal :below_nisab_at_start, result.reason
+    alternative = result.alternative
+    assert_equal "silver_595g", alternative.nisab_detail[:basis]
+    assert_equal :due, alternative.status
+    assert_equal Money.new(BigDecimal("2082.5"), "ILS"), alternative.nisab
+    assert_equal Money.new(10_000, "ILS"), alternative.net
+    assert_equal Money.new(250, "ILS"), alternative.zakat_due
+    assert_equal Money.new(10_000, "ILS"), alternative.hawl_detail[:net_at_start]
+    assert_nil alternative.alternative
+
+    silver = calculator(settings: settings(nisab_basis: "silver_595g")).result
+    assert_equal :due, silver.status
+    assert_equal "gold_85g", silver.alternative.nisab_detail[:basis]
+    assert_equal :not_due, silver.alternative.status
+  end
+
+  test "under lower of two the alternative is the higher metal, and it is missing prices without one" do
+    bank = account!("Bank", Depository.new(subtype: "checking"))
+    create_balance(account: bank, date: @start_date, balance: 30_000)
+    Zakat::Madhhab.stubs(:for).returns(FakeRules.new(bank.id => [ [ :zakatable, 30_000 ] ]))
+
+    result = calculator(settings: settings(nisab_basis: "lower_of_two")).result
+
+    assert_equal Money.new(BigDecimal("2082.5"), "ILS"), result.nisab
+    assert_equal "gold_85g", result.alternative.nisab_detail[:basis]
+    assert_equal :due, result.alternative.status
+
+    ExchangeRate.where(from_currency: "XAG").delete_all
+    gold = calculator.result
+    assert_equal :due, gold.status
+    assert_equal :missing_prices, gold.alternative.status
+    assert_nil gold.alternative.zakat_due
+  end
+
+  test "a value older than stale_value_days is flagged and still counted" do
+    bank = account!("Bank", Depository.new(subtype: "checking"))
+    gold = account!("Gold bar", OtherAsset.new)
+    create_balance(account: bank, date: @start_date, balance: 30_000)
+    create_balance(account: gold, date: @start_date, balance: 5_000)
+    gold.entries.create!(date: @zakat_date - Zakat::Config.stale_value_days - 1, name: "Value", amount: 5_000, currency: "ILS",
+      entryable: Valuation.new(kind: "reconciliation"))
+    Zakat::Madhhab.stubs(:for).returns(FakeRules.new(bank.id => [ [ :zakatable, 30_000 ] ], gold.id => [ [ :zakatable, 5_000 ] ]))
+
+    result = calculator.result
+    bank_row = result.lines.find { |row| row.line.account == bank }
+    gold_row = result.lines.find { |row| row.line.account == gold }
+
+    assert_nil bank_row.value_date
+    assert_not bank_row.stale_value
+    assert_equal @zakat_date - Zakat::Config.stale_value_days - 1, gold_row.value_date
+    assert gold_row.stale_value
+    assert_equal Money.new(35_000, "ILS"), result.zakatable_total
+
+    gold.entries.create!(date: @zakat_date - 10, name: "Value", amount: 5_000, currency: "ILS", entryable: Valuation.new(kind: "reconciliation"))
+    assert_not calculator.result.lines.find { |row| row.line.account == gold }.stale_value
+  end
+
   test "a line without an exchange rate needs an answer and is never zero" do
     bank = account!("Bank", Depository.new)
     dollars = account!("Dollars", Depository.new, currency: "USD")

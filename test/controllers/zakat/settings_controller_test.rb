@@ -27,6 +27,25 @@ class Zakat::SettingsControllerTest < ActionDispatch::IntegrationTest
     assert_select "input[name*=price]", count: 0
   end
 
+  test "without a zakat date the form suggests the first one" do
+    suggestion = Zakat::FirstZakatDate::Suggestion.new(start_date: Date.new(2025, 1, 1), zakat_date: Date.new(2025, 12, 21), complete: true)
+    Zakat::FirstZakatDate.any_instance.stubs(:suggestion).returns(suggestion)
+
+    get edit_zakat_settings_url
+
+    assert_includes response.body, I18n.t("zakat.settings.edit.suggested_date",
+      date: I18n.l(Date.new(2025, 12, 21), format: :long), start: I18n.l(Date.new(2025, 1, 1), format: :long))
+  end
+
+  test "with a zakat date there is no suggestion" do
+    Zakat::Settings.new(@user).update!(zakat_date: Date.new(2026, 6, 1))
+    Zakat::FirstZakatDate.any_instance.expects(:suggestion).never
+
+    get edit_zakat_settings_url
+
+    assert_response :success
+  end
+
   test "update saves the settings, keeping only owned accounts" do
     other = Account.create!(family: families(:empty), name: "Not mine", accountable: OtherAsset.new, currency: "USD", balance: 0)
 

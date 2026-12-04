@@ -3,6 +3,9 @@ class Zakat::SettingsController < ApplicationController
 
   def edit
     @settings = Zakat::Settings.new(Current.user)
+    if @settings.zakat_date.blank?
+      @suggestion = Zakat::FirstZakatDate.new(user: Current.user, family: Current.family, settings: @settings).suggestion
+    end
     @metal_accounts = Current.family.accounts.visible
       .where(owner_id: Current.user.id, accountable_type: "OtherAsset")
       .order(:name)

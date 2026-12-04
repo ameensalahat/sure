@@ -42,6 +42,21 @@
     </section>
   <% end %>
 
+  <% if (alternative = @result.alternative) %>
+    <section class="space-y-2">
+      <h2 class="font-medium"><%= t(".alternative", basis: t(".bases.#{alternative.nisab_detail[:basis]}")) %></h2>
+      <table class="w-full text-sm">
+        <tbody>
+          <tr><th class="text-left text-secondary font-normal py-1"><%= t(".status") %></th><td><%= t(".statuses.#{alternative.status}") %></td></tr>
+          <tr><th class="text-left text-secondary font-normal py-1"><%= t(".reason") %></th><td><%= alternative.reason ? t(".reasons.#{alternative.reason}", default: alternative.reason.to_s) : t("zakat.shared.none") %></td></tr>
+          <tr><th class="text-left text-secondary font-normal py-1"><%= t(".nisab_threshold") %></th><td><%= zakat_money(alternative.nisab) %></td></tr>
+          <tr><th class="text-left text-secondary font-normal py-1"><%= t(".zakat_due") %></th><td><%= zakat_money(alternative.zakat_due) %></td></tr>
+          <tr><th class="text-left text-secondary font-normal py-1"><%= t(".remaining") %></th><td><%= zakat_money(alternative.remaining) %></td></tr>
+        </tbody>
+      </table>
+    </section>
+  <% end %>
+
   <% if @result.lines.any? %>
     <section class="space-y-2">
       <h2 class="font-medium"><%= t(".lines") %></h2>
@@ -54,10 +69,12 @@
             <th class="text-right font-normal py-1"><%= t(".columns.amount") %></th>
             <th class="text-right font-normal py-1"><%= t(".columns.share") %></th>
             <th class="text-right font-normal py-1"><%= t(".columns.converted") %></th>
+            <th class="text-left font-normal py-1 pl-4"><%= t(".columns.last_updated") %></th>
             <th class="text-left font-normal py-1 pl-4"><%= t(".columns.treatment") %></th>
             <th class="text-left font-normal py-1"><%= t(".columns.reason") %></th>
             <th class="text-left font-normal py-1"><%= t(".columns.question") %></th>
             <th class="text-left font-normal py-1"><%= t(".columns.evidence") %></th>
+            <th class="text-left font-normal py-1"><%= t(".columns.explanation") %></th>
           </tr>
         </thead>
         <tbody>
@@ -69,10 +86,12 @@
               <td class="py-1 text-right tabular-nums"><%= zakat_money(row.line.amount) %></td>
               <td class="py-1 text-right tabular-nums"><%= number_to_percentage(row.percent, strip_insignificant_zeros: true) %></td>
               <td class="py-1 text-right tabular-nums"><%= zakat_money(row.converted_amount) %></td>
+              <td class="py-1 pl-4"><%= zakat_value(row.value_date) %><% if row.stale_value %> <span class="text-warning"><%= t(".stale_value") %></span><% end %></td>
               <td class="py-1 pl-4"><%= t(".treatments.#{row.line.treatment}", default: row.line.treatment.to_s) %></td>
               <td class="py-1"><%= zakat_value(row.line.reason) %></td>
               <td class="py-1"><%= zakat_value(row.line.question_key) %></td>
               <td class="py-1"><%= zakat_value(row.line.evidence) %></td>
+              <td class="py-1"><%= Zakat::Explanation.new(row) %></td>
             </tr>
           <% end %>
         </tbody>

@@ -4,9 +4,11 @@
 class Zakat::Calculator
   # One line of the breakdown. converted_amount is in the family currency and
   # already scaled by percent (the user's share of the account); nil when the
-  # line has no amount or no exchange rate.
-  Row = Data.define(:line, :converted_amount, :percent) do
-    def initialize(line:, converted_amount:, percent: BigDecimal(100))
+  # line has no amount or no exchange rate. value_date: when the value was last
+  # set (Zakat::ValueDates); stale_value: older than stale_value_days before the
+  # zakat date. A stale line still counts; the user should update the value.
+  Row = Data.define(:line, :converted_amount, :percent, :value_date, :stale_value) do
+    def initialize(line:, converted_amount:, percent: BigDecimal(100), value_date: nil, stale_value: false)
       super
     end
   end
@@ -56,8 +58,11 @@ class Zakat::Calculator
       rule_set = Zakat::Madhhab.for(settings.madhhab)
       valuation = Zakat::Valuation.new(as_of: zakat_date)
       accounts, percents = accounts_and_percents(rule_set, valuation)
+      value_dates = Zakat::ValueDates.new(accounts: accounts, valuation: valuation)
       rows = accounts.flat_map do |account|
-        rule_set.classify(account, settings: settings, valuation: valuation).map { |line| to_row(line, percents.fetch(account.id)) }
+        rule_set.classify(account, settings: settings, valuation: valuation).map do |line|
+          dated(to_row(line, percents.fetch(account.id)), value_dates.for(line))
+        end
       end
 
       deducts = rule_set.deduct_debts?
@@ -65,16 +70,19 @@ class Zakat::Calculator
       deductible_total = deducts ? total(rows, :deductible) : zero
       nisab = Zakat::Nisab.new(basis: settings.nisab_basis, currency: currency, date: zakat_date)
 
-      hawl = rule_set.hawl_checker.new(
-        accounts: hawl_accounts(rows, deducts),
-        currency: currency,
-        zakat_date: zakat_date,
-        nisab_on: ->(date) { date == zakat_date ? nisab.threshold : Zakat::Nisab.new(basis: settings.nisab_basis, currency: currency, date: date).threshold },
-        percents: percents,
-        valuation: valuation,
-        interest_on: ->(account, date) { interest_detector.call(account).outstanding_interest(as_of: date) },
-        interest_accounts: rows.select { |row| row.line.treatment == :purify }.map { |row| row.line.account }.uniq
-      )
+      hawl_for = ->(basis_nisab) do
+        rule_set.hawl_checker.new(
+          accounts: hawl_accounts(rows, deducts),
+          currency: currency,
+          zakat_date: zakat_date,
+          nisab_on: ->(date) { date == zakat_date ? basis_nisab.threshold : Zakat::Nisab.new(basis: basis_nisab.basis, currency: currency, date: date).threshold },
+          percents: percents,
+          valuation: valuation,
+          interest_on: ->(account, date) { interest_detector.call(account).outstanding_interest(as_of: date) },
+          interest_accounts: rows.select { |row| row.line.treatment == :purify }.map { |row| row.line.account }.uniq
+        )
+      end
+      hawl = hawl_for.call(nisab)
 
       base = {
         madhhab: settings.madhhab, lines: rows, ownership: percents,
@@ -93,19 +101,47 @@ class Zakat::Calculator
 
       net = zakatable_total + add_back - deductible_total
       base = base.merge(add_back: add_back, already_paid: add_back, net: net)
-      return build(:missing_prices, reason: :missing_prices, **base) if nisab.threshold.nil?
 
-      base = base.merge(hawl_detail: hawl.detail)
+      # The same net under the other nisab basis, so the page can compare.
+      other = other_basis(nisab)
+      alternative = if other
+        other_nisab = Zakat::Nisab.new(basis: other, currency: currency, date: zakat_date)
+        outcome = outcome_for(other_nisab, -> { hawl_for.call(other_nisab) }, net, add_back)
+        build(outcome[:status], **base.merge(outcome.except(:status)))
+      end
+
+      outcome = outcome_for(nisab, -> { hawl }, net, add_back)
+      build(outcome[:status], **base.merge(outcome.except(:status)), alternative: alternative)
+    end
+
+    # Status, nisab, hawl and the amounts due for one nisab basis and the same
+    # net. The hawl is only built once the nisab has a price.
+    def outcome_for(nisab, hawl, net, add_back)
+      outcome = { nisab: nisab.threshold, nisab_detail: nisab.detail }
+      return outcome.merge(status: :missing_prices, reason: :missing_prices) if nisab.threshold.nil?
+
+      hawl = hawl.call
+      outcome[:hawl_detail] = hawl.detail
       unless hawl.complete?
-        status = hawl.reason == :missing_prices ? :missing_prices : :not_due
-        return build(status, reason: hawl.reason, **base)
+        return outcome.merge(status: hawl.reason == :missing_prices ? :missing_prices : :not_due, reason: hawl.reason)
       end
 
       zakat_due = net * Zakat::Config.rate
       remaining = zakat_due - add_back
-      remaining = zero if remaining.negative?
+      outcome.merge(status: :due, zakat_due: zakat_due, remaining: remaining.negative? ? zero : remaining)
+    end
 
-      build(:due, zakat_due: zakat_due, remaining: remaining, **base)
+    # gold <-> silver. Under lower_of_two the other basis is the metal that
+    # was not the lower one; nil when a price is missing to tell.
+    def other_basis(nisab)
+      case nisab.basis
+      when "gold_85g" then "silver_595g"
+      when "silver_595g" then "gold_85g"
+      when "lower_of_two"
+        gold = Zakat::Nisab.new(basis: "gold_85g", currency: currency, date: zakat_date).threshold
+        silver = Zakat::Nisab.new(basis: "silver_595g", currency: currency, date: zakat_date).threshold
+        (gold <= silver ? "silver_595g" : "gold_85g") if gold && silver
+      end
     end
 
     # Hanafi: each owner pays on their own share. A rule set without the
@@ -140,6 +176,12 @@ class Zakat::Calculator
         converted_amount: nil,
         percent: percent
       )
+    end
+
+    def dated(row, value_date)
+      return row unless value_date
+
+      row.with(value_date: value_date, stale_value: value_date < zakat_date - Zakat::Config.stale_value_days)
     end
 
     def total(rows, treatment)
