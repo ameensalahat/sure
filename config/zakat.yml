@@ -6,3 +6,4 @@ shared:
     gold: "85"
     silver: "595"
   settings_version: 1
+  stale_value_days: 90          # older values are flagged for the user to update, still counted

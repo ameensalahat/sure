@@ -9,5 +9,6 @@ module Zakat
     def self.troy_ounce_grams = BigDecimal(values[:troy_ounce_grams].to_s)
     def self.nisab_grams(metal) = BigDecimal(values.dig(:nisab_grams, metal.to_sym).to_s)
     def self.settings_version = Integer(values[:settings_version])
+    def self.stale_value_days = Integer(values[:stale_value_days])
   end
 end
