@@ -25,12 +25,11 @@ class Zakat::SettingsController < ApplicationController
       params.require(:zakat_settings).permit(:enabled, :madhhab, :nisab_basis, :zakat_date, accounts: {})
     end
 
-    # Only accounts the user owns can be marked, and a blank choice clears it.
+    # A blank choice unmarks the account; Zakat::Settings ignores accounts
+    # the user doesn't own.
     def settings_attributes
-      owned_ids = Current.family.accounts.where(owner_id: Current.user.id).pluck(:id).map(&:to_s)
       metals = (settings_params[:accounts]&.to_h || {})
-        .select { |id, metal| owned_ids.include?(id) && metal.present? }
-        .transform_values { |metal| { "metal" => metal } }
+        .transform_values { |metal| { "metal" => metal.presence } }
 
       {
         "enabled" => settings_params[:enabled] == "1",

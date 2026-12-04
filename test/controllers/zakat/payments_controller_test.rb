@@ -1,7 +1,6 @@
 require "test_helper"
 
 class Zakat::PaymentsControllerTest < ActionDispatch::IntegrationTest
-  include ZakatRulesStandIns
   setup do
     sign_in @user = users(:family_admin)
     @user.update!(preferences: (@user.preferences || {}).merge("preview_features_enabled" => true))
@@ -10,7 +9,7 @@ class Zakat::PaymentsControllerTest < ActionDispatch::IntegrationTest
 
   test "records a payment from an owned account" do
     Zakat::Payments.any_instance.expects(:record!).with(
-      account: @account, amount: Money.new(200, @account.currency), date: Date.new(2026, 6, 1)
+      account: @account, amount: BigDecimal("200"), date: Date.new(2026, 6, 1)
     )
 
     post zakat_payments_url, params: { zakat_payment: { account_id: @account.id, amount: "200", date: "2026-06-01" } }

@@ -1,6 +1,7 @@
 ---
 en:
   zakat:
+    nav: Zakat
     shared:
       none: "—"
     show:
@@ -24,6 +25,7 @@ en:
         below_nisab_at_end: Net wealth is below nisab on the zakat date
         reached_zero: Zakatable wealth reached zero during the year
         missing_prices: A gold, silver or exchange rate price is missing
+        missing_exchange_rate: A zakat payment has no exchange rate to the family currency
       nisab: Nisab
       nisab_basis: Nisab basis
       bases:

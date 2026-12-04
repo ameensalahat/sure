@@ -1,7 +1,6 @@
 require "test_helper"
 
 class ZakatControllerTest < ActionDispatch::IntegrationTest
-  include ZakatRulesStandIns
   setup do
     sign_in @user = users(:family_admin)
     @user.update!(preferences: (@user.preferences || {}).merge("preview_features_enabled" => true))
@@ -57,6 +56,19 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "form[action=?]", zakat_payments_path, count: 0
+  end
+
+  test "the nav shows zakat only to preview users who turned it on" do
+    get root_url
+    assert_select "a[href=?]", zakat_path, count: 0
+
+    Zakat::Settings.new(@user).update!(enabled: true)
+    get root_url
+    assert_select "a[href=?]", zakat_path
+
+    @user.update!(preferences: @user.reload.preferences.merge("preview_features_enabled" => false))
+    get root_url
+    assert_select "a[href=?]", zakat_path, count: 0
   end
 
   private

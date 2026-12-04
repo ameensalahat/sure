@@ -1,8 +1,7 @@
 require "test_helper"
 
-# Zakat::Settings, the Hanafi AccountRules and Zakat::Payments come from the
-# zakat-rules branch. Until it is merged, these tests stand them in with the
-# interfaces from the shared plan.
+# Most tests stand in the settings, rules and payments to test the
+# orchestration alone; the end-to-end test uses the real ones.
 class Zakat::CalculatorTest < ActiveSupport::TestCase
   include BalanceTestHelper
 
@@ -165,6 +164,55 @@ class Zakat::CalculatorTest < ActiveSupport::TestCase
     assert_equal Money.new(0, "ILS"), result.remaining
   end
 
+  test "end to end with the real settings, Hanafi rules and payments" do
+    wallet = account!("Wallet", Depository.new(subtype: "cash"), balance: 5_000)
+    bank = account!("Bank", Depository.new(subtype: "checking"), balance: 30_000)
+    gold = account!("Gold jewellery", OtherAsset.new, balance: 8_000)
+    account!("Savings", Depository.new(subtype: "savings"), balance: 10_000)
+    account!("Car", Vehicle.new, balance: 40_000)
+    visa = account!("Visa", CreditCard.new, balance: 3_000)
+    shared = @family.accounts.create!(name: "Shared", accountable: Depository.new(subtype: "checking"), currency: "ILS",
+      balance: 99_000, owner: users(:sure_support_staff))
+    AccountShare.create!(account: shared, user: @user, permission: "full_control", include_in_finances: true)
+
+    create_balance(account: bank, date: @start_date, balance: 30_000)
+    { wallet => 5_000, bank => 30_000, gold => 8_000, visa => 3_000 }.each do |account, amount|
+      create_balance(account: account, date: @zakat_date, balance: amount)
+    end
+
+    Zakat::Settings.new(@user).update!(
+      enabled: true, madhhab: "hanafi", nisab_basis: "gold_85g", zakat_date: @zakat_date,
+      accounts: { gold.id => { metal: "gold" } }
+    )
+    Zakat::Payments.new(user: @user, family: @family).record!(account: bank, amount: 200, date: @zakat_date)
+
+    result = Zakat::Calculator.new(user: @user.reload, family: @family).result
+
+    assert_equal :due, result.status
+    assert_equal Money.new(25_500, "ILS"), result.nisab
+    assert_equal Money.new(40_000, "ILS"), result.net
+    assert_equal Money.new(1_000, "ILS"), result.zakat_due
+    assert_equal Money.new(200, "ILS"), result.already_paid
+    assert_equal Money.new(800, "ILS"), result.remaining
+    assert_not_includes result.lines.map { |row| row.line.account }, shared
+    treatments = result.lines.to_h { |row| [ row.line.account.name, row.line.treatment ] }
+    assert_equal({ "Bank" => :zakatable, "Car" => :exempt, "Gold jewellery" => :zakatable,
+                   "Savings" => :needs_answer, "Visa" => :deductible, "Wallet" => :zakatable }, treatments)
+  end
+
+  test "a payment without an exchange rate is missing prices, never zero" do
+    bank = account!("Bank", Depository.new(subtype: "checking"))
+    create_balance(account: bank, date: @start_date, balance: 30_000)
+    Zakat::Madhhab.stubs(:for).returns(FakeRules.new(bank.id => [ [ :zakatable, 30_000 ] ]))
+    payments = stub
+    payments.stubs(:paid_between).raises(Money::ConversionError.new(from_currency: "USD", to_currency: "ILS", date: @zakat_date))
+
+    result = calculator(payments: payments).result
+
+    assert_equal :missing_prices, result.status
+    assert_equal :missing_exchange_rate, result.reason
+  end
+
   private
     def settings(**overrides)
       stub({ enabled?: true, madhhab: "hanafi", nisab_basis: "gold_85g", zakat_date: @zakat_date }.merge(overrides))
@@ -174,7 +222,7 @@ class Zakat::CalculatorTest < ActiveSupport::TestCase
       Zakat::Calculator.new(user: @user, family: @family, settings: settings, payments: payments)
     end
 
-    def account!(name, accountable, currency: "ILS")
-      @family.accounts.create!(name: name, accountable: accountable, currency: currency, balance: 0, owner: @user)
+    def account!(name, accountable, currency: "ILS", balance: 0)
+      @family.accounts.create!(name: name, accountable: accountable, currency: currency, balance: balance, owner: @user)
     end
 end

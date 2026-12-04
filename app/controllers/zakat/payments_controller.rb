@@ -10,7 +10,7 @@ class Zakat::PaymentsController < ApplicationController
 
     Zakat::Payments.new(user: Current.user, family: Current.family).record!(
       account: account,
-      amount: Money.new(amount, account.currency),
+      amount: amount,
       date: Date.iso8601(payment[:date].to_s)
     )
     redirect_to zakat_path, notice: t(".success")

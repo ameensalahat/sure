@@ -66,7 +66,11 @@ class Zakat::Calculator
       end
 
       zakat_due = net * Zakat::Config.rate
-      already_paid = payments.paid_between(hawl.start_date, zakat_date)
+      already_paid = begin
+        payments.paid_between(hawl.start_date, zakat_date)
+      rescue Money::ConversionError
+        return build(:missing_prices, reason: :missing_exchange_rate, zakat_due: zakat_due, **base)
+      end
       remaining = zakat_due - already_paid
       remaining = Money.new(0, currency) if remaining.negative?
 
