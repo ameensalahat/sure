@@ -503,6 +503,7 @@ Rails.application.routes.draw do
   namespace :zakat do
     resource :settings, only: %i[edit update]
     resources :payments, only: :create
+    resources :purifications, only: :create
   end
 
   # Hub page fronting budgets + goals under a single "Plan" nav entry.

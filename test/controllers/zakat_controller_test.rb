@@ -49,13 +49,12 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "does not supply gold/silver prices"
   end
 
-  test "a disabled result offers no payment form" do
+  test "zakat turned off sends the user to the settings form" do
     stub_result(status: :disabled)
 
     get zakat_url
 
-    assert_response :success
-    assert_select "form[action=?]", zakat_payments_path, count: 0
+    assert_redirected_to edit_zakat_settings_path
   end
 
   test "the nav shows zakat only to preview users who turned it on" do

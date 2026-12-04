@@ -22,6 +22,7 @@
         <tr><th class="text-left text-secondary font-normal py-1"><%= t(".madhhab") %></th><td><%= zakat_value(@result.madhhab) %></td></tr>
         <tr><th class="text-left text-secondary font-normal py-1"><%= t(".start_date") %></th><td><%= zakat_value(@result.start_date) %></td></tr>
         <tr><th class="text-left text-secondary font-normal py-1"><%= t(".zakat_date") %></th><td><%= zakat_value(@result.zakat_date) %></td></tr>
+        <tr><th class="text-left text-secondary font-normal py-1"><%= t(".gross_assets") %></th><td><%= zakat_money(@result.gross_assets) %></td></tr>
       </tbody>
     </table>
   </section>
@@ -48,8 +49,10 @@
         <thead class="text-secondary">
           <tr>
             <th class="text-left font-normal py-1"><%= t(".columns.account") %></th>
+            <th class="text-left font-normal py-1"><%= t(".columns.security") %></th>
             <th class="text-left font-normal py-1"><%= t(".columns.currency") %></th>
             <th class="text-right font-normal py-1"><%= t(".columns.amount") %></th>
+            <th class="text-right font-normal py-1"><%= t(".columns.share") %></th>
             <th class="text-right font-normal py-1"><%= t(".columns.converted") %></th>
             <th class="text-left font-normal py-1 pl-4"><%= t(".columns.treatment") %></th>
             <th class="text-left font-normal py-1"><%= t(".columns.reason") %></th>
@@ -61,8 +64,10 @@
           <% @result.lines.each do |row| %>
             <tr class="border-t border-primary">
               <td class="py-1"><%= row.line.label.presence || row.line.account.name %></td>
-              <td class="py-1"><%= row.line.account.currency %></td>
+              <td class="py-1"><%= zakat_value(row.line.try(:security)&.name) %></td>
+              <td class="py-1"><%= row.line.amount&.currency&.iso_code || row.line.account.currency %></td>
               <td class="py-1 text-right tabular-nums"><%= zakat_money(row.line.amount) %></td>
+              <td class="py-1 text-right tabular-nums"><%= number_to_percentage(row.percent, strip_insignificant_zeros: true) %></td>
               <td class="py-1 text-right tabular-nums"><%= zakat_money(row.converted_amount) %></td>
               <td class="py-1 pl-4"><%= t(".treatments.#{row.line.treatment}", default: row.line.treatment.to_s) %></td>
               <td class="py-1"><%= zakat_value(row.line.reason) %></td>
@@ -78,12 +83,14 @@
       <h2 class="font-medium"><%= t(".totals") %></h2>
       <table class="w-full text-sm">
         <tbody>
-          <tr><th class="text-left text-secondary font-normal py-1"><%= t(".zakatable_total") %></th><td><%= zakat_money(zakat_total(@result, :zakatable, @currency)) %></td></tr>
-          <tr><th class="text-left text-secondary font-normal py-1"><%= t(".deductible_total") %></th><td><%= zakat_money(zakat_total(@result, :deductible, @currency)) %></td></tr>
+          <tr><th class="text-left text-secondary font-normal py-1"><%= t(".zakatable_total") %></th><td><%= zakat_money(@result.zakatable_total) %></td></tr>
+          <tr><th class="text-left text-secondary font-normal py-1"><%= t(".add_back") %></th><td><%= zakat_money(@result.add_back) %></td></tr>
+          <tr><th class="text-left text-secondary font-normal py-1"><%= t(".deductible_total") %></th><td><%= zakat_money(@result.deductible_total) %></td></tr>
           <tr><th class="text-left text-secondary font-normal py-1"><%= t(".net") %></th><td><%= zakat_money(@result.net) %></td></tr>
           <tr><th class="text-left text-secondary font-normal py-1"><%= t(".zakat_due") %></th><td><%= zakat_money(@result.zakat_due) %></td></tr>
           <tr><th class="text-left text-secondary font-normal py-1"><%= t(".already_paid") %></th><td><%= zakat_money(@result.already_paid) %></td></tr>
           <tr><th class="text-left text-secondary font-normal py-1"><%= t(".remaining") %></th><td><%= zakat_money(@result.remaining) %></td></tr>
+          <tr><th class="text-left text-secondary font-normal py-1"><%= t(".purify_total") %></th><td><%= zakat_money(@result.purify_total) %></td></tr>
         </tbody>
       </table>
     </section>
