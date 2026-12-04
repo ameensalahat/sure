@@ -9,5 +9,9 @@ class ZakatController < ApplicationController
 
     @currency = Current.family.primary_currency_code
     @payment_accounts = Current.family.accounts.visible.where(owner_id: Current.user.id).order(:name)
+    # Interest is given away from the account it is in, by that account's owner.
+    @purify_rows = @result.lines.select do |row|
+      row.line.treatment == :purify && row.line.amount && @payment_accounts.include?(row.line.account)
+    end
   end
 end

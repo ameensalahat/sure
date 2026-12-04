@@ -70,6 +70,7 @@ en:
       net_at_end: Net at end
       nisab_at_end: Nisab at end
       reached_zero_on: Reached zero on
+      purify_interest: Give away interest
       record_payment: Record a zakat payment
       payment_account: Paid from
       payment_amount: Amount

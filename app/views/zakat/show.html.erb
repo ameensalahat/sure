@@ -111,6 +111,15 @@
     </section>
   <% end %>
 
+  <% if @purify_rows.any? %>
+    <section class="space-y-4 max-w-md">
+      <h2 class="font-medium"><%= t(".purify_interest") %></h2>
+      <% @purify_rows.each do |row| %>
+        <%= render "zakat/purifications/form", accounts: @payment_accounts, account: row.line.account, amount: row.line.amount.amount.to_s("F") %>
+      <% end %>
+    </section>
+  <% end %>
+
   <% if @result.status != :disabled && @payment_accounts.any? %>
     <section class="space-y-2 max-w-md">
       <h2 class="font-medium"><%= t(".record_payment") %></h2>

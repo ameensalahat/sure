@@ -1,7 +1,7 @@
 require "test_helper"
 
 # Most tests stand in the rules (and settings/payments) to test the
-# orchestration alone; the E1 end-to-end test uses the real ones.
+# orchestration alone; the E1 and E2 end-to-end tests use the real ones.
 class Zakat::CalculatorTest < ActiveSupport::TestCase
   include BalanceTestHelper
 
@@ -96,46 +96,49 @@ class Zakat::CalculatorTest < ActiveSupport::TestCase
     assert_equal Money.new(855, "ILS"), result.remaining
   end
 
-  test "E2: each owner pays on their own share and interest is purified, not zakat" do
+  test "E2 end to end: each owner pays on their own share and interest is purified, not zakat" do
     wife = users(:sure_support_staff)
+    Zakat::IslamicInstitutions.stubs(:entries).returns([ { "name" => "Example Islamic Bank", "aliases" => [], "domains" => [] } ])
     wallet = account!("Wallet", Depository.new(subtype: "cash"), balance: 30_000)
     joint = account!("Joint savings", Depository.new(subtype: "savings"), balance: 20_000)
-    islamic = account!("Islamic savings", Depository.new(subtype: "savings"), balance: 10_000)
+    islamic = account!("Islamic savings", Depository.new(subtype: "savings"), balance: 10_000, institution_name: "Example Islamic Bank")
     pension = account!("Pension", Investment.new(subtype: "pension"), balance: 20_000)
     AccountShare.create!(account: joint, user: wife, permission: "full_control", include_in_finances: true)
     joint.ownership.replace!(wife.id => 50)
-    { wallet => 30_000, joint => 20_000, islamic => 10_000 }.each do |account, amount|
+    joint.entries.create!(date: @start_date + 30, name: "Interest", amount: -600, currency: "ILS",
+      entryable: Transaction.new(investment_activity_label: "Interest"))
+    islamic.entries.create!(date: @start_date + 30, name: "Profit", amount: -250, currency: "ILS", entryable: Transaction.new)
+    { wallet => 30_000, joint => 20_000, islamic => 10_000, pension => 20_000 }.each do |account, amount|
       create_balance(account: account, date: @start_date, balance: amount)
+      create_balance(account: account, date: @zakat_date, balance: amount)
+    end
+    [ @user, wife ].each do |user|
+      Zakat::Settings.new(user).update!(enabled: true, madhhab: "hanafi", nisab_basis: "gold_85g", zakat_date: @zakat_date)
     end
 
-    rules = FakeRules.new(
-      wallet.id => [ [ :zakatable, 30_000 ] ],
-      joint.id => [ [ :zakatable, 19_400 ], [ :purify, 600 ] ],
-      islamic.id => [ [ :zakatable, 10_000 ] ],
-      pension.id => [ [ :exempt, nil ] ]
-    )
-    Zakat::Madhhab.stubs(:for).returns(rules)
-    detector = ->(account) { stub(outstanding_interest: Money.new(account == joint ? 600 : 0, "ILS")) }
-
-    result = calculator(interest_detector: detector).result
+    result = Zakat::Calculator.new(user: @user.reload, family: @family).result
 
     assert_equal :due, result.status
     assert_equal Money.new(49_700, "ILS"), result.net
     assert_equal Money.new(BigDecimal("1242.5"), "ILS"), result.zakat_due
     assert_equal Money.new(300, "ILS"), result.purify_total
     assert_equal BigDecimal(50), result.ownership[joint.id]
-    assert_equal Money.new(9_700, "ILS"), result.lines.find { |row| row.line.account == joint && row.line.treatment == :zakatable }.converted_amount
-    assert_equal Money.new(49_700, "ILS"), result.hawl_detail[:net_at_start]
+    assert_equal Money.new(9_700, "ILS"), converted(result, joint, :zakatable)
+    assert_equal Money.new(300, "ILS"), converted(result, joint, :purify)
+    assert_equal Money.new(10_000, "ILS"), converted(result, islamic, :zakatable)
+    assert_equal [ :exempt ], result.lines.select { |row| row.line.account == pension }.map { |row| row.line.treatment }
+    assert_equal Money.new(49_700, "ILS"), result.hawl_detail[:net_at_end]
 
-    wife_result = Zakat::Calculator.new(user: wife, family: @family, settings: settings, payments: @payments, interest_detector: detector).result
+    wife_result = Zakat::Calculator.new(user: wife.reload, family: @family).result
     assert_equal [ joint ], wife_result.lines.map { |row| row.line.account }.uniq
     assert_equal Money.new(9_700, "ILS"), wife_result.zakatable_total
     assert_equal Money.new(300, "ILS"), wife_result.purify_total
 
     joint.account_shares.destroy_all
-    result = calculator(interest_detector: detector).result
+    result = Zakat::Calculator.new(user: @user, family: @family).result
     assert_equal BigDecimal(100), result.ownership[joint.id]
     assert_equal Money.new(59_400, "ILS"), result.zakatable_total
+    assert_equal Money.new(600, "ILS"), result.purify_total
   end
 
   test "30,000 on the zakat date and 20,000 today is zakat on 30,000, on the day and two months later" do
@@ -263,7 +266,11 @@ class Zakat::CalculatorTest < ActiveSupport::TestCase
       Zakat::Calculator.new(user: @user, family: @family, settings: settings, payments: payments, interest_detector: interest_detector)
     end
 
-    def account!(name, accountable, currency: "ILS", balance: 0)
-      @family.accounts.create!(name: name, accountable: accountable, currency: currency, balance: balance, owner: @user)
+    def account!(name, accountable, currency: "ILS", balance: 0, **attrs)
+      @family.accounts.create!(name: name, accountable: accountable, currency: currency, balance: balance, owner: @user, **attrs)
+    end
+
+    def converted(result, account, treatment)
+      result.lines.find { |row| row.line.account == account && row.line.treatment == treatment }&.converted_amount
     end
 end

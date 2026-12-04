@@ -39,6 +39,32 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
     assert_select "form[action=?]", zakat_payments_path
   end
 
+  test "offers to give away interest from an account the user owns" do
+    @account.update!(owner: @user)
+    line = Zakat::Line.new(account: @account, label: "Checking (interest)", treatment: :purify,
+      amount: Money.new(600, "USD"), reason: :conventional_interest, question_key: nil, evidence: "IIFA 10 (10/2)")
+    stub_result(status: :due, zakat_date: Date.new(2026, 6, 1),
+      lines: [ Zakat::Calculator::Row.new(line: line, converted_amount: Money.new(300, "USD"), percent: BigDecimal(50)) ])
+
+    get zakat_url
+
+    assert_select "form[action=?]", zakat_purifications_path do
+      assert_select "input[name=?][value=?]", "zakat_purification[amount]", "600.0"
+    end
+  end
+
+  test "no purification form for interest in someone else's account" do
+    @account.update!(owner: users(:family_member))
+    line = Zakat::Line.new(account: @account, label: "Checking (interest)", treatment: :purify,
+      amount: Money.new(600, "USD"), reason: :conventional_interest, question_key: nil, evidence: "IIFA 10 (10/2)")
+    stub_result(status: :due, zakat_date: Date.new(2026, 6, 1),
+      lines: [ Zakat::Calculator::Row.new(line: line, converted_amount: Money.new(300, "USD"), percent: BigDecimal(50)) ])
+
+    get zakat_url
+
+    assert_select "form[action=?]", zakat_purifications_path, count: 0
+  end
+
   test "explains missing gold and silver prices" do
     stub_result(status: :missing_prices, reason: :missing_prices, madhhab: "hanafi", zakat_date: Date.new(2026, 6, 1),
       nisab_detail: { basis: "gold_85g", gold_per_gram: nil, silver_per_gram: nil, source: :missing })
