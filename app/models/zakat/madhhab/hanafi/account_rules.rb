@@ -157,10 +157,13 @@ module Zakat
 
         PRECIOUS_METAL = "precious_metal".freeze
 
-        attr_reader :settings
+        attr_reader :settings, :valuation
 
-        def initialize(settings)
+        # valuation: values on the zakat date (Zakat::Valuation). Amounts are
+        # never read from the account's current balance or holdings.
+        def initialize(settings, valuation:)
           @settings = settings
+          @valuation = valuation
         end
 
         def classify(account)
@@ -213,8 +216,8 @@ module Zakat
 
           def amount_for(account, strategy)
             case strategy
-            when :balance then [ Money.new(account.balance, account.currency), [] ]
-            when :cash_balance then [ Money.new(account.cash_balance || 0, account.currency), [] ]
+            when :balance then [ valuation.balance(account), [] ]
+            when :cash_balance then [ valuation.cash_balance(account), [] ]
             when :precious_metal_holdings then holdings_sum(account, precious_metal_holdings(account))
             when :remaining_holdings then remaining_holdings(account)
             when :outstanding_interest then [ outstanding_interest(account), [] ]
@@ -223,7 +226,7 @@ module Zakat
           end
 
           def balance_less_interest(account)
-            capital = Money.new(account.balance, account.currency) - outstanding_interest(account)
+            capital = valuation.balance(account) - outstanding_interest(account)
             capital.negative? ? Money.new(0, account.currency) : capital
           end
 
@@ -231,7 +234,7 @@ module Zakat
           def outstanding_interest(account)
             @outstanding_interest ||= {}
             @outstanding_interest[account.id] ||= Zakat::InterestDetector.new(account)
-              .outstanding_interest(as_of: settings.zakat_date || Date.current)
+              .outstanding_interest(as_of: valuation.as_of)
           end
 
           # The zakatable part says whether any interest was taken out of it.
@@ -247,7 +250,7 @@ module Zakat
               account: account,
               label: account.name,
               treatment: :needs_answer,
-              amount: Money.new(account.balance, account.currency),
+              amount: valuation.balance(account),
               reason: :missing_exchange_rate,
               question_key: :missing_exchange_rate,
               evidence: evidence
@@ -257,11 +260,8 @@ module Zakat
           # An account with no holdings records (e.g. a manually valued crypto
           # wallet) keeps its non-cash value in balance - cash_balance.
           def remaining_holdings(account)
-            holdings = current_holdings(account)
-            if holdings.empty?
-              non_cash = account.balance - (account.cash_balance || 0)
-              return [ Money.new(non_cash, account.currency), [] ]
-            end
+            holdings = holdings_on_zakat_date(account)
+            return [ valuation.balance(account) - valuation.cash_balance(account), [] ] if holdings.empty?
 
             holdings_sum(account, holdings - precious_metal_holdings(account))
           end
@@ -271,7 +271,7 @@ module Zakat
             unconvertible = []
 
             holdings.each do |holding|
-              total += Money.new(holding.amount, holding.currency).exchange_to(account.currency, date: holding.date)
+              total += Money.new(holding.amount, holding.currency).exchange_to(account.currency, date: valuation.as_of)
             rescue Money::ConversionError
               unconvertible << holding
             end
@@ -280,12 +280,12 @@ module Zakat
           end
 
           def precious_metal_holdings(account)
-            current_holdings(account).select { |holding| holding.security&.asset_sub_class == PRECIOUS_METAL }
+            holdings_on_zakat_date(account).select { |holding| holding.security&.asset_sub_class == PRECIOUS_METAL }
           end
 
-          def current_holdings(account)
-            @current_holdings ||= {}
-            @current_holdings[account.id] ||= account.current_holdings.includes(:security).to_a
+          def holdings_on_zakat_date(account)
+            @holdings ||= {}
+            @holdings[account.id] ||= valuation.holdings(account).to_a
           end
 
           # Amount stays in the holding's own currency: there is no rate to

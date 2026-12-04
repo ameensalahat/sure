@@ -1,11 +1,36 @@
 require "test_helper"
 
 class Zakat::Madhhab::Hanafi::AccountRulesTest < ActiveSupport::TestCase
+  # Stands in for Agent E's Zakat::Valuation: the values each account had on
+  # the zakat date, set by the test independently of the account's balance.
+  class ValuationStub
+    attr_accessor :as_of
+
+    def initialize(as_of:)
+      @as_of = as_of
+      @values = {}
+    end
+
+    def set(account, balance:, cash_balance: 0)
+      @values[account.id] = { balance: balance, cash_balance: cash_balance, holdings: [] }
+    end
+
+    def add_holding(account, holding)
+      @values.fetch(account.id)[:holdings] << holding
+    end
+
+    def balance(account) = Money.new(@values.fetch(account.id)[:balance], account.currency)
+    def cash_balance(account) = Money.new(@values.fetch(account.id)[:cash_balance], account.currency)
+    def holdings(account) = @values.fetch(account.id)[:holdings]
+    def existed?(account) = @values.key?(account.id)
+  end
+
   setup do
     @user = users(:family_admin)
     @user.update!(preferences: {})
     @settings = Zakat::Settings.new(@user)
-    @rules = Zakat::Madhhab::Hanafi::AccountRules.new(@settings)
+    @valuation = ValuationStub.new(as_of: Date.current)
+    @rules = Zakat::Madhhab::Hanafi::AccountRules.new(@settings, valuation: @valuation)
   end
 
   test "every rule has evidence and every needs_answer line has a question_key" do
@@ -24,7 +49,39 @@ class Zakat::Madhhab::Hanafi::AccountRulesTest < ActiveSupport::TestCase
   test "the Hanafi rule set classifies through these rules" do
     account = create_account(Depository, subtype: "cash", balance: 500)
 
-    assert_equal @rules.classify(account), Zakat::Madhhab.for("hanafi").classify(account, settings: @settings)
+    assert_equal @rules.classify(account), Zakat::Madhhab.for("hanafi").classify(account, settings: @settings, valuation: @valuation)
+  end
+
+  test "amounts are the values on the zakat date, not today's balance" do
+    account = create_account(Depository, subtype: "checking", balance: 30_000)
+    account.unstub(:balance)
+    account.update!(balance: 20_000)
+
+    line = only_line(account)
+
+    assert_equal 20_000, account.reload.balance
+    assert_equal Money.new(30_000, "USD"), line.amount
+  end
+
+  test "no rule reads the account's current balance, cash or holdings" do
+    accounts = [
+      create_account(Depository, subtype: "checking", balance: 30_000),
+      create_account(Depository, subtype: "savings", balance: 1000),
+      create_account(Investment, subtype: "brokerage", balance: 9000, cash_balance: 1000),
+      create_account(Investment, subtype: "ppf", balance: 5000, cash_balance: 0),
+      create_account(Crypto, balance: 4000, cash_balance: 500),
+      create_account(CreditCard, balance: 3000)
+    ]
+    create_holding(accounts[2], sub_class: "precious_metal", amount: 4000)
+    create_holding(accounts[2], sub_class: "stock", amount: 4000)
+    add_interest(accounts[1], 50)
+
+    accounts.each do |account|
+      assert_raises(Mocha::ExpectationError) { account.balance }
+      assert_raises(Mocha::ExpectationError) { account.cash_balance }
+      assert_raises(Mocha::ExpectationError) { account.current_holdings }
+      assert @rules.classify(account).any?
+    end
   end
 
   test "cash is zakatable at its balance" do
@@ -82,7 +139,7 @@ class Zakat::Madhhab::Hanafi::AccountRulesTest < ActiveSupport::TestCase
   end
 
   test "interest only counts up to the zakat date" do
-    @settings.update!(zakat_date: "2026-06-01")
+    @valuation.as_of = Date.new(2026, 6, 1)
     account = create_account(Depository, subtype: "savings", balance: 1000)
     add_interest(account, 50, date: Date.new(2026, 7, 1))
 
@@ -202,7 +259,6 @@ class Zakat::Madhhab::Hanafi::AccountRulesTest < ActiveSupport::TestCase
     account = create_account(Investment, subtype: "brokerage", balance: 5000, cash_balance: 0)
     gold = create_holding(account, sub_class: "precious_metal", amount: 3000)
     foreign = create_holding(account, sub_class: "precious_metal", amount: 100, currency: "EUR")
-    account.stubs(:current_holdings).returns(Holding.where(id: [ gold.id, foreign.id ]))
 
     lines = @rules.classify(account)
     missing = lines.find { |line| line.reason == :missing_exchange_rate }
@@ -217,8 +273,7 @@ class Zakat::Madhhab::Hanafi::AccountRulesTest < ActiveSupport::TestCase
   test "rule 4: a holding in another currency is converted to the account currency" do
     account = create_account(Investment, subtype: "brokerage", balance: 5000, cash_balance: 0)
     foreign = create_holding(account, sub_class: "precious_metal", amount: 100, currency: "EUR")
-    ExchangeRate.create!(from_currency: "EUR", to_currency: "USD", date: foreign.date, rate: 1.2)
-    account.stubs(:current_holdings).returns(Holding.where(id: foreign.id))
+    ExchangeRate.create!(from_currency: "EUR", to_currency: "USD", date: @valuation.as_of, rate: 1.2)
 
     assert_equal Money.new(120, "USD"), @rules.classify(account).first.amount
   end
@@ -377,7 +432,17 @@ class Zakat::Madhhab::Hanafi::AccountRulesTest < ActiveSupport::TestCase
         institution_name: institution_name
       }
       attrs[:cash_balance] = cash_balance if cash_balance
-      Account.create!(attrs)
+      account = Account.create!(attrs)
+      @valuation.set(account, balance: balance, cash_balance: cash_balance || 0)
+      guard_current_values(account)
+      account
+    end
+
+    # Rules must read @valuation only; any call to these fails the test.
+    def guard_current_values(account)
+      %i[balance cash_balance current_holdings].each do |method|
+        account.stubs(method).raises(Mocha::ExpectationError, "rules read account.#{method}")
+      end
     end
 
     def add_interest(account, amount, date: Date.current - 1.day, currency: account.currency)
@@ -396,6 +461,8 @@ class Zakat::Madhhab::Hanafi::AccountRulesTest < ActiveSupport::TestCase
 
     def create_holding(account, sub_class:, amount:, currency: account.currency)
       security = Security.create!(ticker: "Z#{SecureRandom.hex(3).upcase}", name: "#{sub_class} security", asset_sub_class: sub_class)
-      Holding.create!(account: account, security: security, date: Date.current, qty: 1, price: amount, amount: amount, currency: currency)
+      holding = Holding.create!(account: account, security: security, date: @valuation.as_of, qty: 1, price: amount, amount: amount, currency: currency)
+      @valuation.add_holding(account, holding)
+      holding
     end
 end
