@@ -70,8 +70,11 @@ class Zakat::Madhhab::Hanafi::AccountRulesTest < ActiveSupport::TestCase
       create_account(Investment, subtype: "brokerage", balance: 9000, cash_balance: 1000),
       create_account(Investment, subtype: "ppf", balance: 5000, cash_balance: 0),
       create_account(Crypto, balance: 4000, cash_balance: 500),
-      create_account(CreditCard, balance: 3000)
+      create_account(CreditCard, balance: 3000),
+      create_account(Property, balance: 400_000),
+      create_account(OtherAsset, balance: 8000)
     ]
+    answer(:other_asset_kind, accounts.last, "gold")
     create_holding(accounts[2], sub_class: "precious_metal", amount: 4000)
     create_holding(accounts[2], sub_class: "stock", amount: 4000)
     add_interest(accounts[1], 50)
@@ -230,19 +233,20 @@ class Zakat::Madhhab::Hanafi::AccountRulesTest < ActiveSupport::TestCase
     assert_equal Money.new(3000, "USD"), line.amount
   end
 
-  test "rule 4: other investments split into cash, precious metal and the rest" do
-    account = create_account(Investment, subtype: "brokerage", balance: 10_000, cash_balance: 1000)
+  test "rule 4: other investments split into cash, precious metal, each share and the rest" do
+    account = create_account(Investment, subtype: "brokerage", balance: 11_000, cash_balance: 1000)
     create_holding(account, sub_class: "precious_metal", amount: 4000)
-    create_holding(account, sub_class: "stock", amount: 3000)
-    create_holding(account, sub_class: "etf", amount: 2000)
+    stock = create_holding(account, sub_class: "stock", amount: 3000)
+    etf = create_holding(account, sub_class: "etf", amount: 2000)
+    create_holding(account, sub_class: "bond", amount: 1000)
 
     lines = @rules.classify(account)
 
-    assert_equal [ :zakatable, :zakatable, :needs_answer ], lines.map(&:treatment)
-    assert_equal [ 1000, 4000, 5000 ], lines.map { |line| line.amount.amount }
-    assert_equal :holding_intent, lines.last.question_key
-    assert_equal 1, lines.map(&:evidence).uniq.size
-    assert_equal 3, lines.map(&:label).uniq.size
+    assert_equal [ :zakatable, :zakatable, :needs_answer, :needs_answer, :needs_answer ], lines.map(&:treatment)
+    assert_equal [ 1000, 4000, 3000, 2000, 1000 ], lines.map { |line| line.amount.amount }
+    assert_equal [ nil, nil, stock.security, etf.security, nil ], lines.map(&:security)
+    assert_equal [ nil, nil, :share_intent, :share_intent, :holding_intent ], lines.map(&:question_key)
+    assert_equal 5, lines.map(&:label).uniq.size
   end
 
   test "rule 4: parts with a zero amount are left out" do
@@ -370,6 +374,204 @@ class Zakat::Madhhab::Hanafi::AccountRulesTest < ActiveSupport::TestCase
     assert_equal :zakatable, only_line(account).treatment
   end
 
+  # Phase 3a: Other Asset kinds
+  test "other asset kinds without a follow-up" do
+    {
+      "trade_goods" => [ :zakatable, :trade_goods, nil, "IslamQA 130487" ],
+      "deposit" => [ :needs_answer, nil, :deposit_ruling, "not verified" ],
+      "store_credit" => [ :needs_answer, nil, :store_credit_ruling, "not verified" ],
+      "other" => [ :needs_answer, nil, :other_asset_other, "never guessed" ]
+    }.each do |kind, (treatment, reason, question_key, evidence)|
+      account = create_account(OtherAsset, balance: 15_000)
+      answer(:other_asset_kind, account, kind)
+
+      line = only_line(account)
+
+      assert_equal [ treatment, reason, question_key ], [ line.treatment, line.reason, line.question_key ], kind
+      assert_match evidence, line.evidence, kind
+    end
+  end
+
+  test "money owed and cheques depend on whether repayment is expected" do
+    %w[receivable cheque].each do |kind|
+      account = create_account(OtherAsset, balance: 2000)
+      answer(:other_asset_kind, account, kind)
+      assert_equal [ :needs_answer, :repayment_expected ], [ only_line(account).treatment, only_line(account).question_key ]
+
+      answer(:repayment_expected, account, "yes")
+      line = only_line(account)
+      assert_equal [ :zakatable, Money.new(2000, "USD") ], [ line.treatment, line.amount ]
+
+      answer(:repayment_expected, account, "no")
+      assert_equal [ :needs_answer, :uncollectible_debt ], [ only_line(account).treatment, only_line(account).question_key ]
+    end
+  end
+
+  test "a cheque's evidence says it is treated as a debt and not separately verified" do
+    account = create_account(OtherAsset, balance: 2000)
+    answer(:other_asset_kind, account, "cheque")
+    answer(:repayment_expected, account, "yes")
+
+    assert_match "not separately verified", only_line(account).evidence
+  end
+
+  test "physical gold and silver are zakatable whatever the intention" do
+    %w[gold silver].each do |metal|
+      [ nil, "wear", "save", "sell" ].each do |intent|
+        account = create_account(OtherAsset, balance: 8000)
+        answer(:other_asset_kind, account, metal)
+        answer(:metal_intent, account, intent) if intent
+
+        line = only_line(account)
+
+        assert_equal [ :zakatable, Money.new(8000, "USD"), :metal_intent ], [ line.treatment, line.amount, line.question_key ]
+      end
+    end
+  end
+
+  # Phase 3b: the intention question
+  test "belongings depend on whether they are held to sell" do
+    account = create_account(OtherAsset, balance: 3000)
+    answer(:other_asset_kind, account, "belongings")
+    assert_equal [ :needs_answer, :hold_to_sell ], [ only_line(account).treatment, only_line(account).question_key ]
+
+    answer(:hold_to_sell, account, "no")
+    assert_equal [ :exempt, :personal_use ], [ only_line(account).treatment, only_line(account).reason ]
+
+    answer(:hold_to_sell, account, "yes")
+    assert_equal [ :zakatable, Money.new(3000, "USD") ], [ only_line(account).treatment, only_line(account).amount ]
+  end
+
+  test "work equipment is exempt unless held to sell" do
+    account = create_account(OtherAsset, balance: 6000)
+    answer(:other_asset_kind, account, "work_equipment")
+    line = only_line(account)
+    assert_equal [ :exempt, :hold_to_sell ], [ line.treatment, line.question_key ]
+
+    answer(:hold_to_sell, account, "no")
+    assert_equal :exempt, only_line(account).treatment
+
+    answer(:hold_to_sell, account, "yes")
+    assert_equal :zakatable, only_line(account).treatment
+  end
+
+  test "property and vehicles show the question, and count only when held to sell" do
+    [ Property, Vehicle ].each do |type|
+      account = create_account(type, balance: 400_000)
+      line = only_line(account)
+      assert_equal [ :exempt, :assumed_personal_use, :hold_to_sell ], [ line.treatment, line.reason, line.question_key ]
+
+      answer(:hold_to_sell, account, "no")
+      assert_equal [ :exempt, :personal_use ], [ only_line(account).treatment, only_line(account).reason ]
+
+      answer(:hold_to_sell, account, "yes")
+      line = only_line(account)
+      assert_equal [ :zakatable, Money.new(400_000, "USD"), :held_for_sale ], [ line.treatment, line.amount, line.reason ]
+    end
+  end
+
+  test "collectible holdings depend on whether they are held to sell, and are not counted twice" do
+    account = create_account(Investment, subtype: "brokerage", balance: 3000, cash_balance: 0)
+    coin = create_holding(account, sub_class: "collectible", amount: 1000)
+    create_holding(account, sub_class: "bond", amount: 2000)
+
+    collectible, rest = @rules.classify(account)
+    assert_equal [ :needs_answer, :hold_to_sell, coin.security, Money.new(1000, "USD") ],
+      [ collectible.treatment, collectible.question_key, collectible.security, collectible.amount ]
+    assert_equal [ :holding_intent, Money.new(2000, "USD") ], [ rest.question_key, rest.amount ]
+
+    answer(:hold_to_sell, account, "no", security: coin.security)
+    assert_equal [ :exempt, :personal_use ], @rules.classify(account).first.then { |line| [ line.treatment, line.reason ] }
+
+    answer(:hold_to_sell, account, "yes", security: coin.security)
+    assert_equal :zakatable, @rules.classify(account).first.treatment
+    assert_equal Money.new(2000, "USD"), @rules.classify(account).last.amount
+  end
+
+  # Phase 3c: shares
+  test "shares depend on the intention per holding" do
+    account = create_account(Investment, subtype: "brokerage", balance: 10_000, cash_balance: 0)
+    holdings = Zakat::Madhhab::Hanafi::AccountRules::SHARE_SUB_CLASSES.map { |sub_class| create_holding(account, sub_class: sub_class, amount: 2500) }
+
+    assert_equal [ :share_intent ], @rules.classify(account).map(&:question_key).uniq
+
+    answer(:share_intent, account, "trading", security: holdings[0].security)
+    answer(:share_intent, account, "long_term", security: holdings[1].security)
+    lines = @rules.classify(account)
+
+    assert_equal [ :zakatable, :trading ], [ lines[0].treatment, lines[0].reason ]
+    assert_match "IIFA 28", lines[0].evidence
+    assert_equal [ :needs_answer, :long_term_share_method, Money.new(2500, "USD") ], [ lines[1].treatment, lines[1].question_key, lines[1].amount ]
+    assert_equal [ :share_intent, :share_intent ], lines[2..].map(&:question_key)
+  end
+
+  test "a share answer applies to that holding only, and to that user only" do
+    account = create_account(Investment, subtype: "brokerage", balance: 5000, cash_balance: 0)
+    first = create_holding(account, sub_class: "stock", amount: 2500)
+    create_holding(account, sub_class: "stock", amount: 2500)
+    other = users(:family_member)
+    other.update!(preferences: {})
+    Zakat::Settings.new(other).answer!(:share_intent, account: account, security: first.security, value: "trading")
+
+    assert_equal [ :needs_answer, :needs_answer ], @rules.classify(account).map(&:treatment)
+
+    answer(:share_intent, account, "trading", security: first.security)
+    assert_equal [ :zakatable, :needs_answer ], @rules.classify(account).map(&:treatment)
+  end
+
+  test "crypto keeps every holding in its one disputed line" do
+    account = create_account(Crypto, balance: 6000, cash_balance: 0)
+    create_holding(account, sub_class: "cryptocurrency", amount: 3000)
+    create_holding(account, sub_class: "precious_metal", amount: 3000)
+
+    line = only_line(account)
+    assert_equal [ :crypto_ruling, Money.new(6000, "USD") ], [ line.question_key, line.amount ]
+  end
+
+  # Phase 3d: the questions each rule depends on
+  test "questions list what the matching rule asks, per holding where needed" do
+    property = create_account(Property, balance: 1)
+    other = create_account(OtherAsset, balance: 1)
+    brokerage = create_account(Investment, subtype: "brokerage", balance: 2, cash_balance: 0)
+    stock = create_holding(brokerage, sub_class: "stock", amount: 1)
+    coin = create_holding(brokerage, sub_class: "collectible", amount: 1)
+    create_holding(brokerage, sub_class: "precious_metal", amount: 1)
+
+    assert_equal [ [ :hold_to_sell, nil ] ], @rules.questions(property)
+    assert_equal [ [ :other_asset_kind, nil ] ], @rules.questions(other)
+    assert_equal [ [ :share_intent, stock.security ], [ :hold_to_sell, coin.security ] ], @rules.questions(brokerage)
+
+    answer(:other_asset_kind, other, "receivable")
+    assert_equal [ [ :other_asset_kind, nil ], [ :repayment_expected, nil ] ], @rules.questions(other)
+    answer(:repayment_expected, other, "no")
+    assert_equal [ [ :other_asset_kind, nil ], [ :repayment_expected, nil ] ], @rules.questions(other)
+
+    assert_equal [], @rules.questions(create_account(Depository, subtype: "checking", balance: 1))
+  end
+
+  test "phase 3 end-to-end lines" do
+    house = create_account(Property, balance: 400_000)
+    answer(:hold_to_sell, house, "no")
+    cameras = create_account(OtherAsset, balance: 15_000)
+    answer(:other_asset_kind, cameras, "trade_goods")
+    watch = create_account(OtherAsset, balance: 2000)
+    answer(:other_asset_kind, watch, "belongings")
+    answer(:hold_to_sell, watch, "no")
+    jewellery = create_account(OtherAsset, balance: 8000)
+    answer(:other_asset_kind, jewellery, "gold")
+    answer(:metal_intent, jewellery, "wear")
+    brokerage = create_account(Investment, subtype: "brokerage", balance: 5000, cash_balance: 0)
+    shares = create_holding(brokerage, sub_class: "stock", amount: 5000)
+    answer(:share_intent, brokerage, "long_term", security: shares.security)
+
+    assert_equal [ :exempt, 400_000 ], [ only_line(house).treatment, only_line(house).amount.amount ]
+    assert_equal [ :zakatable, 15_000 ], [ only_line(cameras).treatment, only_line(cameras).amount.amount ]
+    assert_equal :exempt, only_line(watch).treatment
+    assert_equal [ :zakatable, 8000 ], [ only_line(jewellery).treatment, only_line(jewellery).amount.amount ]
+    assert_equal [ :needs_answer, 5000, :long_term_share_method ],
+      [ only_line(brokerage).treatment, only_line(brokerage).amount.amount, only_line(brokerage).question_key ]
+  end
+
   test "phase 2 end-to-end lines" do
     with_islamic_bank do
       checking = create_account(Depository, subtype: "checking", balance: 30_000, institution_name: "Conventional Bank")
@@ -450,6 +652,10 @@ class Zakat::Madhhab::Hanafi::AccountRulesTest < ActiveSupport::TestCase
         date: date, name: "Interest", amount: -amount, currency: currency,
         entryable: Transaction.new(investment_activity_label: "Interest")
       )
+    end
+
+    def answer(key, account, value, security: nil)
+      @settings.answer!(key, account: account, security: security, value: value)
     end
 
     def with_islamic_bank

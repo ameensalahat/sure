@@ -61,12 +61,12 @@ module Zakat
           },
           {
             account_type: "Investment", subtypes: LOCKED_PENSION_SUBTYPES,
-            lines: [ { treatment: :exempt, reason: :locked_until_received } ],
+            lines: [ { treatment: :exempt, amount: :balance, reason: :locked_until_received } ],
             evidence: "IslamQA 252545: locked pension is not zakatable until received"
           },
           {
             account_type: "Investment", subtypes: %w[life_insurance],
-            lines: [ { treatment: :exempt, reason: :haram_product } ],
+            lines: [ { treatment: :exempt, amount: :balance, reason: :haram_product } ],
             evidence: "IIFA 9 (9/2): conventional insurance is not permitted"
           },
           {
@@ -102,6 +102,7 @@ module Zakat
             lines: [
               { treatment: :zakatable, amount: :cash_balance, part: :cash },
               { treatment: :zakatable, amount: :precious_metal_holdings, part: :precious_metal_holdings },
+              { per_holding: true },
               { treatment: :needs_answer, amount: :remaining_holdings, part: :remaining_holdings, question_key: :holding_intent }
             ],
             evidence: "Securities: cash and precious metal are zakatable; other holdings depend on intention"
@@ -114,24 +115,107 @@ module Zakat
             ],
             evidence: "Account types: Crypto (ruling disputed)"
           },
+          # Other Asset: the kind is the user's answer (Settings#other_asset_kind).
           {
-            account_type: "OtherAsset", metal_marked: true,
-            lines: [ { treatment: :zakatable, amount: :balance } ],
-            evidence: "IslamQA 221758: Hanafi count all gold and silver, worn or not"
+            account_type: "OtherAsset", answers: { other_asset_kind: %w[gold silver] }, asks: %i[other_asset_kind metal_intent],
+            lines: [ { treatment: :zakatable, amount: :balance, question_key: :metal_intent } ],
+            evidence: "IslamQA 221758: Hanafi count all gold and silver, worn, saved or for sale"
           },
           {
-            account_type: "OtherAsset",
-            lines: [ { treatment: :needs_answer, question_key: :other_asset_kind } ],
-            evidence: "Account types: OtherAsset (kind unknown)"
+            account_type: "OtherAsset", answers: { other_asset_kind: "receivable", repayment_expected: "yes" },
+            asks: %i[other_asset_kind repayment_expected],
+            lines: [ { treatment: :zakatable, amount: :balance, reason: :repayment_expected, question_key: :repayment_expected } ],
+            evidence: "IslamQA 125918; IIFA 1 (1/2); Dar al-Ifta 456: a debt you expect to be repaid is zakatable"
           },
           {
-            account_type: "Property",
-            lines: [ { treatment: :exempt, reason: :assumed_personal_use } ],
+            account_type: "OtherAsset", answers: { other_asset_kind: "cheque", repayment_expected: "yes" },
+            asks: %i[other_asset_kind repayment_expected],
+            lines: [ { treatment: :zakatable, amount: :balance, reason: :repayment_expected, question_key: :repayment_expected } ],
+            evidence: "A cheque received is treated as a debt owed to you (not separately verified); IslamQA 125918"
+          },
+          {
+            account_type: "OtherAsset", answers: { other_asset_kind: %w[receivable cheque], repayment_expected: "no" },
+            asks: %i[other_asset_kind repayment_expected],
+            lines: [ { treatment: :needs_answer, question_key: :uncollectible_debt } ],
+            evidence: "Items not calculated: money owed by someone who won't or can't repay (Hanafi sources conflict)"
+          },
+          {
+            account_type: "OtherAsset", answers: { other_asset_kind: %w[receivable cheque] },
+            asks: %i[other_asset_kind repayment_expected],
+            lines: [ { treatment: :needs_answer, question_key: :repayment_expected } ],
+            evidence: "IslamQA 125918: depends on whether repayment is expected"
+          },
+          {
+            account_type: "OtherAsset", answers: { other_asset_kind: "deposit" }, asks: %i[other_asset_kind],
+            lines: [ { treatment: :needs_answer, question_key: :deposit_ruling } ],
+            evidence: "Items not calculated: refundable deposit (not verified)"
+          },
+          {
+            account_type: "OtherAsset", answers: { other_asset_kind: "trade_goods" }, asks: %i[other_asset_kind],
+            lines: [ { treatment: :zakatable, amount: :balance, reason: :trade_goods } ],
+            evidence: "IslamQA 130487; Dar al-Ifta 456: goods held for resale are zakatable at their value"
+          },
+          {
+            account_type: "OtherAsset", answers: { other_asset_kind: "belongings", hold_to_sell: "yes" }, asks: %i[other_asset_kind hold_to_sell],
+            lines: [ { treatment: :zakatable, amount: :balance, reason: :held_for_sale, question_key: :hold_to_sell } ],
+            evidence: "IslamQA 130487: what is held to sell is trade goods"
+          },
+          {
+            account_type: "OtherAsset", answers: { other_asset_kind: "belongings", hold_to_sell: "no" }, asks: %i[other_asset_kind hold_to_sell],
+            lines: [ { treatment: :exempt, amount: :balance, reason: :personal_use, question_key: :hold_to_sell } ],
             evidence: "Bukhari 1464: no zakat on what is kept for personal use"
           },
           {
-            account_type: "Vehicle",
-            lines: [ { treatment: :exempt, reason: :assumed_personal_use } ],
+            account_type: "OtherAsset", answers: { other_asset_kind: "belongings" }, asks: %i[other_asset_kind hold_to_sell],
+            lines: [ { treatment: :needs_answer, question_key: :hold_to_sell } ],
+            evidence: "Bukhari 1464; IslamQA 130487: depends on whether it is held to sell"
+          },
+          {
+            account_type: "OtherAsset", answers: { other_asset_kind: "work_equipment", hold_to_sell: "yes" },
+            asks: %i[other_asset_kind hold_to_sell],
+            lines: [ { treatment: :zakatable, amount: :balance, reason: :held_for_sale, question_key: :hold_to_sell } ],
+            evidence: "Dar al-Ifta 456; IslamQA 125918: equipment held for sale is trade goods"
+          },
+          {
+            account_type: "OtherAsset", answers: { other_asset_kind: "work_equipment", hold_to_sell: "no" },
+            asks: %i[other_asset_kind hold_to_sell],
+            lines: [ { treatment: :exempt, amount: :balance, reason: :work_equipment, question_key: :hold_to_sell } ],
+            evidence: "Dar al-Ifta 456; IslamQA 125918: no zakat on equipment used for work"
+          },
+          {
+            account_type: "OtherAsset", answers: { other_asset_kind: "work_equipment" }, asks: %i[other_asset_kind hold_to_sell],
+            lines: [ { treatment: :exempt, amount: :balance, reason: :assumed_work_use, question_key: :hold_to_sell } ],
+            evidence: "Dar al-Ifta 456; IslamQA 125918: no zakat on equipment used for work"
+          },
+          {
+            account_type: "OtherAsset", answers: { other_asset_kind: "store_credit" }, asks: %i[other_asset_kind],
+            lines: [ { treatment: :needs_answer, question_key: :store_credit_ruling } ],
+            evidence: "Items not calculated: gift card or store credit (not verified)"
+          },
+          {
+            account_type: "OtherAsset", answers: { other_asset_kind: "other" }, asks: %i[other_asset_kind],
+            lines: [ { treatment: :needs_answer, question_key: :other_asset_other } ],
+            evidence: "Items not calculated: Other / not sure is never guessed"
+          },
+          {
+            account_type: "OtherAsset", asks: %i[other_asset_kind],
+            lines: [ { treatment: :needs_answer, question_key: :other_asset_kind } ],
+            evidence: "Account types: OtherAsset (kind unknown)"
+          },
+          # Property and vehicles: kept for use unless the user holds them to sell.
+          {
+            account_type: %w[Property Vehicle], answers: { hold_to_sell: "yes" }, asks: %i[hold_to_sell],
+            lines: [ { treatment: :zakatable, amount: :balance, reason: :held_for_sale, question_key: :hold_to_sell } ],
+            evidence: "IslamQA 130487: what is held to sell is trade goods, at its recorded value"
+          },
+          {
+            account_type: %w[Property Vehicle], answers: { hold_to_sell: "no" }, asks: %i[hold_to_sell],
+            lines: [ { treatment: :exempt, amount: :balance, reason: :personal_use, question_key: :hold_to_sell } ],
+            evidence: "Bukhari 1464: no zakat on what is kept for use; rent received is already in cash"
+          },
+          {
+            account_type: %w[Property Vehicle], asks: %i[hold_to_sell],
+            lines: [ { treatment: :exempt, amount: :balance, reason: :assumed_personal_use, question_key: :hold_to_sell } ],
             evidence: "Bukhari 1464: no zakat on what is kept for personal use"
           },
           {
@@ -156,6 +240,43 @@ module Zakat
         ].freeze
 
         PRECIOUS_METAL = "precious_metal".freeze
+        SHARE_SUB_CLASSES = %w[stock etf mutual_fund private_equity].freeze
+
+        # One line per holding, for holdings whose treatment depends on an
+        # answer about that holding. First match wins; a holding no rule
+        # matches stays in the remaining-holdings line.
+        HOLDING_RULES = [
+          {
+            sub_classes: SHARE_SUB_CLASSES, answers: { share_intent: "trading" }, asks: %i[share_intent],
+            line: { treatment: :zakatable, reason: :trading, question_key: :share_intent },
+            evidence: "IIFA 28 (3/4): shares bought to trade are zakatable at market value"
+          },
+          {
+            sub_classes: SHARE_SUB_CLASSES, answers: { share_intent: "long_term" }, asks: %i[share_intent],
+            line: { treatment: :needs_answer, question_key: :long_term_share_method },
+            evidence: "Items not calculated: long-term shares (IIFA dividends-only vs 25-30% proxy is open)"
+          },
+          {
+            sub_classes: SHARE_SUB_CLASSES, asks: %i[share_intent],
+            line: { treatment: :needs_answer, question_key: :share_intent },
+            evidence: "IIFA 28 (3/4): shares depend on the intention, never the holding period"
+          },
+          {
+            sub_classes: %w[collectible], answers: { hold_to_sell: "yes" }, asks: %i[hold_to_sell],
+            line: { treatment: :zakatable, reason: :held_for_sale, question_key: :hold_to_sell },
+            evidence: "IslamQA 130487: what is held to sell is trade goods"
+          },
+          {
+            sub_classes: %w[collectible], answers: { hold_to_sell: "no" }, asks: %i[hold_to_sell],
+            line: { treatment: :exempt, reason: :personal_use, question_key: :hold_to_sell },
+            evidence: "Bukhari 1464: no zakat on what is kept for personal use"
+          },
+          {
+            sub_classes: %w[collectible], asks: %i[hold_to_sell],
+            line: { treatment: :needs_answer, question_key: :hold_to_sell },
+            evidence: "Bukhari 1464; IslamQA 130487: depends on whether it is held to sell"
+          }
+        ].freeze
 
         attr_reader :settings, :valuation
 
@@ -167,7 +288,8 @@ module Zakat
         end
 
         def classify(account)
-          rule = RULES.find { |candidate| matches?(candidate, account) }
+          rule = rule_for(account)
+          @claimed&.delete(account.id)
 
           lines = begin
             rule[:lines].flat_map { |spec| build_lines(account, spec, rule[:evidence]) }
@@ -182,23 +304,93 @@ module Zakat
           rule[:interest] ? mark_interest_found(lines) : lines
         end
 
-        # Filled in Phase 3: the user questions each rule depends on.
-        def questions(_account) = []
+        # The user questions the matching rule depends on, as
+        # [[question_key, security_or_nil], ...], including answered ones so
+        # an answer can be changed.
+        def questions(account)
+          rule = rule_for(account)
+          asked = Array(rule[:asks]).map { |key| [ key, nil ] }
+          return asked unless rule[:lines].any? { |spec| spec[:per_holding] }
+
+          asked + per_holding(account).flat_map do |holding, holding_rule|
+            Array(holding_rule[:asks]).map { |key| [ key, holding.security ] }
+          end
+        end
 
         private
           def matches?(rule, account)
-            return false if rule[:account_type] && rule[:account_type] != account.accountable_type
+            return false if rule[:account_type] && !Array(rule[:account_type]).include?(account.accountable_type)
             return false if rule[:subtypes] && !rule[:subtypes].include?(account.subtype.to_s)
-            return false if rule.key?(:metal_marked) && rule[:metal_marked] != Zakat::Settings::METALS.include?(settings.other_asset_kind(account))
             return false if rule.key?(:islamic) && rule[:islamic] != Zakat::IslamicInstitutions.islamic?(account)
 
-            true
+            answers_match?(rule, account)
+          end
+
+          def rule_for(account)
+            RULES.find { |candidate| matches?(candidate, account) }
+          end
+
+          # A condition is a value or a list of values; an answer that is
+          # missing, or not one of them, does not match.
+          def answers_match?(rule, account, security = nil)
+            (rule[:answers] || {}).all? do |key, expected|
+              Array(expected).include?(answer(account, key, security))
+            end
+          end
+
+          def answer(account, key, security = nil)
+            return settings.other_asset_kind(account) if key == :other_asset_kind && security.nil?
+
+            settings.answer_for(key, account: account, security: security)
+          end
+
+          # [[holding, holding_rule], ...] for holdings some HOLDING_RULES row
+          # matches. Precious metals are always zakatable and never asked about.
+          def per_holding(account)
+            holdings_on_zakat_date(account).filter_map do |holding|
+              sub_class = holding.security&.asset_sub_class
+              next if sub_class == PRECIOUS_METAL
+
+              holding_rule = HOLDING_RULES.find do |candidate|
+                candidate[:sub_classes].include?(sub_class) && answers_match?(candidate, account, holding.security)
+              end
+              [ holding, holding_rule ] if holding_rule
+            end
+          end
+
+          def holding_lines(account)
+            per_holding(account).flat_map do |holding, holding_rule|
+              claim(account, [ holding ])
+              amount, unconvertible = holdings_sum(account, [ holding ])
+              next unconvertible.map { |missing| missing_rate_line(account, missing, holding_rule[:evidence]) } if unconvertible.any?
+
+              spec = holding_rule[:line]
+              [ Zakat::Line.new(
+                account: account, security: holding.security, label: holding_label(account, holding),
+                treatment: spec[:treatment], amount: amount, reason: spec[:reason],
+                question_key: spec[:question_key], evidence: holding_rule[:evidence]
+              ) ]
+            end
+          end
+
+          # Holdings an earlier line of the same rule already counted, so the
+          # remaining-holdings line never counts them twice.
+          def claim(account, holdings)
+            @claimed ||= Hash.new { |hash, key| hash[key] = [] }
+            @claimed[account.id].concat(holdings)
+            holdings
+          end
+
+          def claimed(account)
+            @claimed ? @claimed[account.id] : []
           end
 
           # Returns the line for this spec, plus a needs_answer line for each
           # holding that has no exchange rate into the account currency.
           # A line whose amount comes out as zero is left out.
           def build_lines(account, spec, evidence)
+            return holding_lines(account) if spec[:per_holding]
+
             amount, unconvertible = spec[:amount] ? amount_for(account, spec[:amount]) : [ nil, [] ]
 
             lines = []
@@ -221,7 +413,7 @@ module Zakat
             case strategy
             when :balance then [ valuation.balance(account), [] ]
             when :cash_balance then [ valuation.cash_balance(account), [] ]
-            when :precious_metal_holdings then holdings_sum(account, precious_metal_holdings(account))
+            when :precious_metal_holdings then holdings_sum(account, claim(account, precious_metal_holdings(account)))
             when :remaining_holdings then remaining_holdings(account)
             when :outstanding_interest then [ outstanding_interest(account), [] ]
             when :balance_less_interest then [ balance_less_interest(account), [] ]
@@ -266,7 +458,7 @@ module Zakat
             holdings = holdings_on_zakat_date(account)
             return [ valuation.balance(account) - valuation.cash_balance(account), [] ] if holdings.empty?
 
-            holdings_sum(account, holdings - precious_metal_holdings(account))
+            holdings_sum(account, holdings - claimed(account))
           end
 
           def holdings_sum(account, holdings)
@@ -297,13 +489,17 @@ module Zakat
             Zakat::Line.new(
               account: account,
               security: holding.security,
-              label: holding.security&.name.presence || holding.security&.ticker || account.name,
+              label: holding_label(account, holding),
               treatment: :needs_answer,
               amount: Money.new(holding.amount, holding.currency),
               reason: :missing_exchange_rate,
               question_key: :missing_exchange_rate,
               evidence: evidence
             )
+          end
+
+          def holding_label(account, holding)
+            holding.security&.name.presence || holding.security&.ticker || account.name
           end
 
           def label_for(account, part)
