@@ -1,0 +1,67 @@
+require "test_helper"
+
+class ZakatControllerTest < ActionDispatch::IntegrationTest
+  include ZakatRulesStandIns
+  setup do
+    sign_in @user = users(:family_admin)
+    @user.update!(preferences: (@user.preferences || {}).merge("preview_features_enabled" => true))
+    @account = accounts(:depository)
+  end
+
+  test "redirects users without preview access" do
+    @user.update!(preferences: @user.preferences.merge("preview_features_enabled" => false))
+
+    get zakat_url
+
+    assert_redirected_to root_path
+  end
+
+  test "shows every number of a due result" do
+    line = Zakat::Line.new(account: @account, label: "Checking", treatment: :zakatable,
+      amount: Money.new(40_000, "USD"), reason: nil, question_key: nil, evidence: "Money is zakatable")
+    stub_result(
+      status: :due, lines: [ Zakat::Calculator::Row.new(line: line, converted_amount: Money.new(40_000, "USD")) ],
+      net: Money.new(40_000, "USD"), nisab: Money.new(10_000, "USD"),
+      zakat_due: Money.new(1_000, "USD"), already_paid: Money.new(200, "USD"), remaining: Money.new(800, "USD"),
+      start_date: Date.new(2025, 6, 12), zakat_date: Date.new(2026, 6, 1), madhhab: "hanafi",
+      nisab_detail: { basis: "gold_85g", gold_per_gram: Money.new(118, "USD"), silver_per_gram: nil, source: :rates },
+      hawl_detail: { net_at_start: Money.new(30_000, "USD"), nisab_at_start: Money.new(9_000, "USD"),
+                     net_at_end: Money.new(40_000, "USD"), nisab_at_end: Money.new(10_000, "USD"), reached_zero_on: nil }
+    )
+
+    get zakat_url
+
+    assert_response :success
+    [ 1_000, 800, 200, 40_000, 30_000, 10_000, 118 ].each do |amount|
+      assert_includes response.body, Money.new(amount, "USD").format
+    end
+    assert_includes response.body, "Money is zakatable"
+    assert_includes response.body, "Zakat is due"
+    assert_select "form[action=?]", zakat_payments_path
+  end
+
+  test "explains missing gold and silver prices" do
+    stub_result(status: :missing_prices, reason: :missing_prices, madhhab: "hanafi", zakat_date: Date.new(2026, 6, 1),
+      nisab_detail: { basis: "gold_85g", gold_per_gram: nil, silver_per_gram: nil, source: :missing })
+
+    get zakat_url
+
+    assert_response :success
+    assert_includes response.body, "does not supply gold/silver prices"
+  end
+
+  test "a disabled result offers no payment form" do
+    stub_result(status: :disabled)
+
+    get zakat_url
+
+    assert_response :success
+    assert_select "form[action=?]", zakat_payments_path, count: 0
+  end
+
+  private
+    def stub_result(**attrs)
+      defaults = Zakat::Result.members.index_with { nil }.merge(lines: [])
+      Zakat::Calculator.any_instance.stubs(:result).returns(Zakat::Result.new(**defaults.merge(attrs)))
+    end
+end

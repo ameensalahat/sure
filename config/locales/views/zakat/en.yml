@@ -1,0 +1,92 @@
+---
+en:
+  zakat:
+    shared:
+      none: "—"
+    show:
+      title: Zakat
+      edit_settings: Zakat settings
+      missing_prices: Your exchange rate provider does not supply gold/silver prices
+      summary: Summary
+      status: Status
+      reason: Reason
+      madhhab: Madhhab
+      start_date: Hawl start
+      zakat_date: Zakat date
+      statuses:
+        due: Zakat is due
+        not_due: Zakat is not due
+        disabled: Zakat is turned off
+        missing_settings: Choose a nisab basis and a zakat date in the settings
+        missing_prices: Prices are missing
+      reasons:
+        below_nisab_at_start: Net wealth was below nisab at the start of the year
+        below_nisab_at_end: Net wealth is below nisab on the zakat date
+        reached_zero: Zakatable wealth reached zero during the year
+        missing_prices: A gold, silver or exchange rate price is missing
+      nisab: Nisab
+      nisab_basis: Nisab basis
+      bases:
+        gold_85g: Gold, 85 g
+        silver_595g: Silver, 595 g
+        lower_of_two: Lower of gold and silver
+      gold_per_gram: Gold price per gram
+      silver_per_gram: Silver price per gram
+      nisab_threshold: Nisab threshold
+      price_source: Price source
+      lines: Accounts
+      columns:
+        account: Account
+        currency: Currency
+        amount: Amount
+        converted: Converted
+        treatment: Treatment
+        reason: Reason
+        question: Question
+        evidence: Evidence
+      treatments:
+        zakatable: Zakatable
+        exempt: Exempt
+        deductible: Deducted
+        needs_answer: Needs your answer
+      totals: Totals
+      zakatable_total: Zakatable total
+      deductible_total: Deducted total
+      net: Net
+      zakat_due: Zakat due
+      already_paid: Already paid
+      remaining: Remaining
+      hawl: Hawl
+      net_at_start: Net at start
+      nisab_at_start: Nisab at start
+      net_at_end: Net at end
+      nisab_at_end: Nisab at end
+      reached_zero_on: Reached zero on
+      record_payment: Record a zakat payment
+      payment_account: Paid from
+      payment_amount: Amount
+      payment_date: Date
+      save_payment: Record payment
+    settings:
+      edit:
+        title: Zakat settings
+        enabled: Calculate my zakat
+        madhhab: Madhhab
+        madhhabs:
+          hanafi: Hanafi
+        nisab_basis: Nisab basis
+        choose: Choose…
+        zakat_date: Zakat date
+        metals: Mark gold or silver held as other assets
+        metal_options:
+          none: Not gold or silver
+          gold: Gold
+          silver: Silver
+        save: Save
+      update:
+        success: Zakat settings saved
+        invalid: "Zakat settings were not saved: %{error}"
+    payments:
+      create:
+        success: Zakat payment recorded
+        invalid: The payment was not recorded. Check the account, amount and date.

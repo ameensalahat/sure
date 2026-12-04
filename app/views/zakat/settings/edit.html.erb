@@ -1,0 +1,35 @@
+<%= content_for :page_title, t(".title") %>
+
+<div class="space-y-6 text-primary max-w-md">
+  <div class="flex items-center gap-2">
+    <h1 class="text-xl font-medium"><%= t(".title") %></h1>
+    <%= render DS::Pill.new(label: t("shared.preview"), size: :md) %>
+  </div>
+
+  <%= styled_form_with url: zakat_settings_path, method: :patch, scope: :zakat_settings, class: "space-y-4" do |form| %>
+    <div class="flex items-center justify-between gap-4">
+      <p class="text-sm" id="zakat_enabled_label"><%= t(".enabled") %></p>
+      <%= form.toggle :enabled, checked: @settings.enabled?, "aria-labelledby": "zakat_enabled_label" %>
+    </div>
+    <%= form.select :madhhab, Zakat::Madhhab.available.map { |key| [ t(".madhhabs.#{key}", default: key), key ] },
+          { label: t(".madhhab"), selected: @settings.madhhab } %>
+    <%= form.select :nisab_basis, Zakat::Nisab::BASES.map { |basis| [ t("zakat.show.bases.#{basis}"), basis ] },
+          { label: t(".nisab_basis"), selected: @settings.nisab_basis, include_blank: t(".choose") } %>
+    <%= form.date_field :zakat_date, label: t(".zakat_date"), value: @settings.zakat_date %>
+
+    <% if @metal_accounts.any? %>
+      <div class="space-y-2">
+        <p class="text-sm"><%= t(".metals") %></p>
+        <%= form.fields_for :accounts do |accounts_form| %>
+          <% @metal_accounts.each do |account| %>
+            <%= accounts_form.select account.id,
+                  [ [ t(".metal_options.gold"), "gold" ], [ t(".metal_options.silver"), "silver" ] ],
+                  { label: account.name, selected: @settings.metal_for(account), include_blank: t(".metal_options.none") } %>
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
+
+    <%= form.submit t(".save") %>
+  <% end %>
+</div>

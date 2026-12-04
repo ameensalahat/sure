@@ -498,6 +498,13 @@ Rails.application.routes.draw do
     get :picker, on: :collection
   end
 
+  # Zakat check page (preview). The real interface is built on Zakat::Result.
+  resource :zakat, only: :show, controller: "zakat"
+  namespace :zakat do
+    resource :settings, only: %i[edit update]
+    resources :payments, only: :create
+  end
+
   # Hub page fronting budgets + goals under a single "Plan" nav entry.
   resource :plan, only: :show
 
