@@ -1,0 +1,17 @@
+# Fully Islamic banks (no "Islamic windows" of conventional banks).
+# A bank not in this list is treated as conventional.
+#
+# Every entry needs at least one source URL that was opened and confirms the
+# bank is fully Islamic. Domains are lower-case, without "www.". Entry shape:
+#   - name: Example Islamic Bank
+#     aliases: [ "Example Islamic" ]
+#     domains: [ example-islamic.com ]
+#     country: PS
+#     sources: [ "https://example-islamic.com/about" ]
+#
+# Pending review, in this order: Palestine, Jordan, GCC, Egypt, Turkey
+# (participation banks), Malaysia, Indonesia, Pakistan, UK. No entry has been
+# added yet because no source page could be opened to confirm it.
+version: 1
+last_reviewed: 2026-12-04
+institutions: []

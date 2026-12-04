@@ -1,0 +1,8 @@
+<%# locals: (accounts:, account: nil, amount: nil) %>
+<%= styled_form_with url: zakat_purifications_path, scope: :zakat_purification, class: "space-y-3" do |form| %>
+  <p class="text-sm text-secondary"><%= t("zakat.purifications.form.explanation") %></p>
+  <%= form.collection_select :account_id, accounts, :id, :name, { label: t("zakat.purifications.form.account"), selected: account&.id } %>
+  <%= form.number_field :amount, label: t("zakat.purifications.form.amount"), value: amount, step: "any", min: 0, required: true %>
+  <%= form.date_field :date, label: t("zakat.purifications.form.date"), value: Date.current, required: true %>
+  <%= form.submit t("zakat.purifications.form.submit") %>
+<% end %>

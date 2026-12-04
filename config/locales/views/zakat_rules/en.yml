@@ -1,0 +1,18 @@
+---
+en:
+  zakat:
+    line_parts:
+      cash: "%{name} (cash)"
+      precious_metal_holdings: "%{name} (gold and silver holdings)"
+      remaining_holdings: "%{name} (other holdings)"
+      interest: "%{name} (interest to give away)"
+    purifications:
+      form:
+        explanation: Interest is not yours to keep. Give it away in full to charity; this is not zakat.
+        account: Account the interest is in
+        amount: Amount given away
+        date: Date
+        submit: Record purification
+      create:
+        success: Interest purification recorded
+        invalid: The purification was not recorded. Check the account, amount and date.
