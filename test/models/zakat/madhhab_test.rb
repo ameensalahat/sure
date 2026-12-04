@@ -12,6 +12,8 @@ class Zakat::MadhhabTest < ActiveSupport::TestCase
     assert_equal "hanafi", rule_set.key
     assert rule_set.deduct_debts?
     assert rule_set.allows_early_payment?
+    assert_equal :exclude_and_purify, rule_set.interest_policy
+    assert_equal :each_owner_own_share, rule_set.joint_ownership_policy
   end
 
   test "rejects an unknown madhhab" do

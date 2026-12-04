@@ -114,4 +114,76 @@ class Zakat::SettingsTest < ActiveSupport::TestCase
     assert_equal false, prefs["show_balance_updates"]
     assert_equal true, prefs.dig("zakat", "enabled")
   end
+
+  test "answers start empty and reading them writes nothing" do
+    assert_nil @settings.answer_for(:hold_to_sell, account: accounts(:property))
+    assert_equal({}, @user.reload.preferences)
+  end
+
+  test "answer! stores per account and per holding" do
+    account = accounts(:investment)
+    security = Security.create!(ticker: "ZKT#{SecureRandom.hex(2).upcase}")
+
+    @settings.answer!(:hold_to_sell, account: account, value: "yes")
+    @settings.answer!(:share_intent, account: account, security: security, value: "trading")
+
+    settings = Zakat::Settings.new(@user.reload)
+    assert_equal "yes", settings.answer_for(:hold_to_sell, account: account)
+    assert_equal "trading", settings.answer_for(:share_intent, account: account, security: security)
+    assert_nil settings.answer_for(:share_intent, account: account)
+    assert_equal({ "#{account.id}:#{security.id}" => "trading" }, @user.preferences.dig("zakat", "answers", "share_intent"))
+  end
+
+  test "a blank answer removes it" do
+    account = accounts(:property)
+    @settings.answer!(:hold_to_sell, account: account, value: "no")
+    @settings.answer!(:hold_to_sell, account: account, value: " ")
+
+    assert_nil @settings.answer_for(:hold_to_sell, account: account)
+    assert_equal({}, @user.reload.preferences.dig("zakat", "answers"))
+  end
+
+  test "answers belong to each user" do
+    account = accounts(:property)
+    other = users(:family_member)
+    other.update!(preferences: {})
+
+    @settings.answer!(:hold_to_sell, account: account, value: "yes")
+    Zakat::Settings.new(other).answer!(:hold_to_sell, account: account, value: "no")
+
+    assert_equal "yes", Zakat::Settings.new(@user.reload).answer_for(:hold_to_sell, account: account)
+    assert_equal "no", Zakat::Settings.new(other.reload).answer_for(:hold_to_sell, account: account)
+  end
+
+  test "answers and settings do not overwrite each other" do
+    account = accounts(:property)
+    @settings.update!(enabled: true, nisab_basis: "gold_85g")
+    @settings.answer!(:hold_to_sell, account: account, value: "yes")
+    @settings.update!(zakat_date: "2026-03-20")
+
+    assert @settings.enabled?
+    assert_equal "yes", @settings.answer_for(:hold_to_sell, account: account)
+  end
+
+  test "answer! rejects bad keys, foreign accounts and long values and writes nothing" do
+    foreign = Account.create!(
+      family: families(:empty), owner: users(:empty), name: "Elsewhere", balance: 1, currency: "USD", accountable: OtherAsset.new
+    )
+
+    assert_raises(ArgumentError) { @settings.answer!("Bad Key", account: accounts(:property), value: "yes") }
+    assert_raises(ArgumentError) { @settings.answer!(:hold_to_sell, account: foreign, value: "yes") }
+    assert_raises(ArgumentError) { @settings.answer!(:hold_to_sell, account: accounts(:property), value: "x" * 501) }
+    assert_equal({}, @user.reload.preferences)
+  end
+
+  test "other_asset_kind reads the answer, then a gold or silver mark" do
+    account = accounts(:other_asset)
+    assert_nil @settings.other_asset_kind(account)
+
+    @settings.update!(accounts: { account.id => { metal: "silver" } })
+    assert_equal "silver", @settings.other_asset_kind(account)
+
+    @settings.answer!(:other_asset_kind, account: account, value: "trade_goods")
+    assert_equal "trade_goods", @settings.other_asset_kind(account)
+  end
 end

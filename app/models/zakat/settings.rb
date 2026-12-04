@@ -1,11 +1,16 @@
 module Zakat
   # A user's zakat settings, stored under users.preferences["zakat"].
-  # Zakat is off until the user turns it on; nothing is written until #update!.
-  # #update! raises ArgumentError for an invalid value and writes nothing.
+  # Zakat is off until the user turns it on; nothing is written until #update!
+  # or #answer!. Both raise ArgumentError for an invalid value and write nothing.
+  #
+  # Answers are per user, because intention belongs to each owner:
+  #   "answers" => { "<question_key>" => { "<account_id>[:<security_id>]" => "<value>" } }
   class Settings
     NISAB_BASES = %w[gold_85g silver_595g lower_of_two].freeze
     METALS = %w[gold silver].freeze
     KEY = "zakat".freeze
+    QUESTION_KEY_FORMAT = /\A[a-z][a-z0-9_]*\z/
+    MAX_ANSWER_LENGTH = 500
 
     attr_reader :user
 
@@ -32,6 +37,42 @@ module Zakat
       stored.dig("accounts", account.id.to_s, "metal").presence
     end
 
+    def answer_for(question_key, account:, security: nil)
+      stored.dig("answers", question_key.to_s, answer_target(account, security))
+    end
+
+    # A blank value removes the answer. Only accounts in the user's family can
+    # be answered for; who may answer for which account is the caller's check.
+    def answer!(question_key, account:, value:, security: nil)
+      question_key = question_key.to_s
+      raise ArgumentError, "Invalid zakat question: #{question_key.inspect}" unless question_key.match?(QUESTION_KEY_FORMAT)
+      raise ArgumentError, "Account is not in this family" unless account.family_id == user.family_id
+
+      value = value.to_s.strip
+      raise ArgumentError, "Zakat answer is too long" if value.length > MAX_ANSWER_LENGTH
+
+      target = answer_target(account, security)
+      user.with_locked_preferences do |prefs|
+        current = prefs[KEY].is_a?(Hash) ? prefs[KEY] : {}
+        answers = current["answers"].is_a?(Hash) ? current["answers"].deep_dup : {}
+        by_target = answers[question_key].is_a?(Hash) ? answers[question_key] : {}
+
+        value.empty? ? by_target.delete(target) : by_target[target] = value
+        by_target.empty? ? answers.delete(question_key) : answers[question_key] = by_target
+
+        prefs[KEY] = current.merge("answers" => answers, "version" => Zakat::Config.settings_version)
+      end
+
+      @stored = nil
+      self
+    end
+
+    # What kind of asset an Other Asset account holds, as the user answered it.
+    # A gold or silver mark from the settings page counts as that answer.
+    def other_asset_kind(account)
+      answer_for(:other_asset_kind, account: account) || metal_for(account)
+    end
+
     # attrs: any of :enabled, :madhhab, :nisab_basis, :zakat_date and
     # :accounts ({ account_id => { metal: "gold" | "silver" | nil } }).
     # A blank metal unmarks that account; ids the user doesn't own are ignored.
@@ -49,6 +90,10 @@ module Zakat
     end
 
     private
+      def answer_target(account, security)
+        security ? "#{account.id}:#{security.id}" : account.id.to_s
+      end
+
       def stored
         @stored ||= begin
           value = user.preferences&.dig(KEY)
