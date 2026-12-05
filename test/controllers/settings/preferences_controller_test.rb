@@ -213,4 +213,28 @@ class Settings::PreferencesControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "input[name='user[family_attributes][manual_reconciliation]']", count: 0
   end
+
+  test "the religion setting shows with preview features" do
+    user = users(:family_admin)
+    get settings_preferences_url
+    assert_select "select[name='user[religion]']", count: 0
+
+    user.update!(preferences: (user.preferences || {}).merge("preview_features_enabled" => true))
+    get settings_preferences_url
+    assert_select "select[name='user[religion]'] option[value=islam]"
+  end
+
+  test "update saves the religion, clears it when blank, and ignores unknown values" do
+    user = users(:family_admin)
+
+    patch settings_preferences_url, params: { user: { religion: "islam" } }
+    assert_equal "islam", user.reload.religion
+
+    patch settings_preferences_url, params: { user: { religion: "pastafarian" } }
+    assert_equal "islam", user.reload.religion
+
+    patch settings_preferences_url, params: { user: { religion: "" } }
+    assert_nil user.reload.religion
+    assert_not user.preferences.key?("religion")
+  end
 end

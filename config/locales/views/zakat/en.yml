@@ -53,6 +53,7 @@ en:
           review_account_type: "Is this asset already recorded under another Sure account type, or is this money you owe?"
           split_assets: "Does this amount combine different items? Enter each item and its value separately."
     nav: Zakat
+    religion_required: Zakat is available when your religion is set to Islam in Preferences.
     shared:
       none: "—"
     flow:

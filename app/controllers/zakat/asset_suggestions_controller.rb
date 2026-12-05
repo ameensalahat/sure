@@ -4,7 +4,7 @@
 class Zakat::AssetSuggestionsController < ApplicationController
   include AiFeatureGuard
 
-  before_action :require_preview_features!
+  include ZakatGateable
   before_action :require_non_guest!
   before_action :require_zakat_enabled!
   requires_ai :classify_asset

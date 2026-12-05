@@ -3,7 +3,7 @@ require "test_helper"
 class Zakat::PurificationsControllerTest < ActionDispatch::IntegrationTest
   setup do
     sign_in @user = users(:family_admin)
-    @user.update!(preferences: (@user.preferences || {}).merge("preview_features_enabled" => true))
+    @user.update!(preferences: (@user.preferences || {}).merge("preview_features_enabled" => true, "religion" => "islam"))
     @account = accounts(:depository)
   end
 

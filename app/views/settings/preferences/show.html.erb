@@ -344,6 +344,16 @@
 <% end %>
 
 <% if preview_features_enabled? %>
+  <%= settings_section title: t(".religion.title"), subtitle: t(".religion.subtitle") do %>
+    <%= styled_form_with url: settings_preferences_path, method: :patch, scope: :user,
+          data: { controller: "auto-submit-form" } do |form| %>
+      <%= form.select :religion,
+            User::RELIGIONS.map { |religion| [ t(".religion.options.#{religion}"), religion ] },
+            { label: t(".religion.label"), selected: @user.religion, include_blank: t(".religion.not_set") },
+            { data: { auto_submit_form_target: "auto" } } %>
+    <% end %>
+  <% end %>
+
   <%= render "web_push" %>
   <%= render "push_notifications" %>
 <% end %>

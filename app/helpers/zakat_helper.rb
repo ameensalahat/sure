@@ -1,9 +1,10 @@
 module ZakatHelper
-  # Preview-gated, and only for users who turned zakat on. Reads the user's
-  # already-loaded preferences, so it adds no query for anyone. Desktop-only,
-  # like Portfolio: the mobile bar has no room left.
+  # Preview-gated, and only for users who set their religion to Islam; the page
+  # itself asks them to turn zakat on. Reads the user's already-loaded
+  # preferences, so it adds no query. Desktop-only, like Portfolio: the mobile
+  # bar has no room left.
   def zakat_nav_item
-    return nil unless Current.user && Zakat::Settings.new(Current.user).enabled?
+    return nil unless Current.user&.religion_islam?
 
     preview_gated_nav_item(
       {

@@ -65,6 +65,14 @@ en:
         sharing_default_label: Default sharing for new accounts
         sharing_shared: Share with all members
         sharing_private: Keep private by default
+        religion:
+          title: Religion
+          subtitle: Optional. Choosing Islam shows the Zakat page. Only you see this setting.
+          label: Religion
+          not_set: Prefer not to say
+          options:
+            islam: Islam
+            other: Other
         preview:
           title: Enable preview features
           description: Opt in to in-progress features tagged preview or canary.

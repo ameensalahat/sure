@@ -5,7 +5,7 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
 
   setup do
     sign_in @user = users(:family_admin)
-    @user.update!(preferences: (@user.preferences || {}).merge("preview_features_enabled" => true))
+    @user.update!(preferences: (@user.preferences || {}).merge("preview_features_enabled" => true, "religion" => "islam"))
     @account = accounts(:depository)
   end
 
@@ -56,7 +56,7 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
     end
     assert_select "h2", text: I18n.t("zakat.show.summary"), count: 0
 
-    @user.update!(preferences: @user.preferences.merge("zakat" => { "enabled" => true }))
+    @user.update!(preferences: @user.preferences.merge("religion" => "islam", "zakat" => { "enabled" => true }))
     Zakat::Questions.any_instance.stubs(:save!).returns(true)
     patch zakat_answers_url, params: { zakat_review: { answers: { hold_to_sell: { house.id => "no", @account.id => "no" } } } }
     get zakat_url
@@ -68,7 +68,7 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
 
   test "continuing the review without changes keeps the saved answers" do
     zakat_date = Date.current
-    @user.update!(preferences: @user.preferences.merge("zakat" => { "enabled" => true }))
+    @user.update!(preferences: @user.preferences.merge("religion" => "islam", "zakat" => { "enabled" => true }))
     Zakat::Settings.new(@user).update!(zakat_date: zakat_date)
     house = @user.family.accounts.create!(name: "House", accountable: Property.new, balance: 1, currency: "USD", owner: @user)
     create_balance(account: house, date: zakat_date, balance: 1)
@@ -145,17 +145,33 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to edit_zakat_settings_path
   end
 
-  test "the nav shows zakat only to preview users who turned it on" do
+  test "the nav shows zakat only to preview users whose religion is Islam" do
+    @user.update!(preferences: @user.preferences.except("religion"))
     get root_url
     assert_select "a[href=?]", zakat_path, count: 0
 
-    Zakat::Settings.new(@user).update!(enabled: true)
+    @user.update!(preferences: @user.reload.preferences.merge("religion" => "other"))
+    get root_url
+    assert_select "a[href=?]", zakat_path, count: 0
+
+    @user.update!(preferences: @user.reload.preferences.merge("religion" => "islam"))
     get root_url
     assert_select "a[href=?]", zakat_path
 
     @user.update!(preferences: @user.reload.preferences.merge("preview_features_enabled" => false))
     get root_url
     assert_select "a[href=?]", zakat_path, count: 0
+  end
+
+  test "every zakat page sends users without Islam set to Preferences" do
+    @user.update!(preferences: @user.preferences.merge("religion" => "other", "zakat" => { "enabled" => true }))
+
+    [ zakat_url, edit_zakat_settings_url, zakat_past_years_url ].each do |url|
+      get url
+      assert_redirected_to settings_preferences_path
+    end
+    patch zakat_answers_url, params: { zakat_review: { answers: {} } }
+    assert_redirected_to settings_preferences_path
   end
 
   test "an owner who has not set the shares sees the shares form and no totals" do

@@ -3,7 +3,7 @@ require "test_helper"
 class Zakat::OwnershipsControllerTest < ActionDispatch::IntegrationTest
   setup do
     sign_in @user = users(:family_admin)
-    @user.update!(preferences: { "preview_features_enabled" => true, "zakat" => { "enabled" => true } })
+    @user.update!(preferences: { "preview_features_enabled" => true, "religion" => "islam", "zakat" => { "enabled" => true } })
     @member = users(:family_member)
     @account = accounts(:depository) # owned by family_admin, shared with family_member
   end
@@ -58,7 +58,7 @@ class Zakat::OwnershipsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "needs preview access and zakat turned on" do
-    @user.update!(preferences: { "preview_features_enabled" => true, "zakat" => { "enabled" => false } })
+    @user.update!(preferences: { "preview_features_enabled" => true, "religion" => "islam", "zakat" => { "enabled" => false } })
     patch zakat_ownership_url(@account), params: { all_mine: "1" }
     assert_redirected_to edit_zakat_settings_path
 

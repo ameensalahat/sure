@@ -1,7 +1,7 @@
 # Plain page for checking every number behind the zakat result. The real
 # interface is built separately on top of Zakat::Result.
 class ZakatController < ApplicationController
-  before_action :require_preview_features!
+  include ZakatGateable
 
   def show
     @result = Zakat::Calculator.new(user: Current.user, family: Current.family).result

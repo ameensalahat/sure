@@ -5,7 +5,7 @@ class Zakat::AnswersControllerTest < ActionDispatch::IntegrationTest
     sign_in @user = users(:family_admin)
     @zakat_date = Date.current - 1.day
     @user.update!(preferences: { "preview_features_enabled" => true,
-                                 "zakat" => { "enabled" => true, "madhhab" => "hanafi", "zakat_date" => @zakat_date.iso8601 } })
+                                 "religion" => "islam", "zakat" => { "enabled" => true, "madhhab" => "hanafi", "zakat_date" => @zakat_date.iso8601 } })
     @family = @user.family
     @house = account!(Property.new, "House")
     @box = account!(OtherAsset.new, "Box")
@@ -48,11 +48,11 @@ class Zakat::AnswersControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "requires preview features and zakat" do
-    @user.update!(preferences: { "zakat" => { "enabled" => true } })
+    @user.update!(preferences: { "religion" => "islam", "zakat" => { "enabled" => true } })
     patch zakat_answers_url, params: { zakat_review: { answers: { hold_to_sell: { @house.id => "no" } } } }
     assert_nil settings.answer_for(:hold_to_sell, account: @house)
 
-    @user.update!(preferences: { "preview_features_enabled" => true })
+    @user.update!(preferences: { "preview_features_enabled" => true, "religion" => "islam" })
     patch zakat_answers_url, params: { zakat_review: { answers: { hold_to_sell: { @house.id => "no" } } } }
     assert_redirected_to edit_zakat_settings_url
     assert_nil settings.answer_for(:hold_to_sell, account: @house)

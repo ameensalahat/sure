@@ -5,7 +5,7 @@ class Zakat::AssetSuggestionsControllerTest < ActionDispatch::IntegrationTest
     sign_in @user = users(:family_admin)
     @zakat_date = Date.current - 1.day
     @user.update!(ai_enabled: true, preferences: { "preview_features_enabled" => true,
-                                 "zakat" => { "enabled" => true, "madhhab" => "hanafi", "zakat_date" => @zakat_date.iso8601 } })
+                                 "religion" => "islam", "zakat" => { "enabled" => true, "madhhab" => "hanafi", "zakat_date" => @zakat_date.iso8601 } })
     @family = @user.family
     @box = @family.accounts.create!(name: "Box", accountable: OtherAsset.new, balance: 1_000, currency: "USD", owner: @user)
     @box.balances.create!(date: @zakat_date - 30, balance: 1_000, cash_balance: 0, currency: "USD")

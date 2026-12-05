@@ -1,5 +1,5 @@
 class Zakat::SettingsController < ApplicationController
-  before_action :require_preview_features!
+  include ZakatGateable
 
   def edit
     @settings = Zakat::Settings.new(Current.user)

@@ -9,7 +9,7 @@ class OtherAssetSubtypesTest < ActionDispatch::IntegrationTest
   end
 
   test "the new and edit forms show the type only to a preview user with zakat enabled" do
-    [ {}, { "preview_features_enabled" => true }, { "zakat" => { "enabled" => true } } ].each do |prefs|
+    [ {}, { "preview_features_enabled" => true }, { "religion" => "islam", "zakat" => { "enabled" => true } } ].each do |prefs|
       @user.update!(preferences: prefs)
       get new_other_asset_url
       assert_select "select[name='account[subtype]']", count: 0
@@ -51,6 +51,6 @@ class OtherAssetSubtypesTest < ActionDispatch::IntegrationTest
 
   private
     def enable_zakat
-      @user.update!(preferences: { "preview_features_enabled" => true, "zakat" => { "enabled" => true } })
+      @user.update!(preferences: { "preview_features_enabled" => true, "religion" => "islam", "zakat" => { "enabled" => true } })
     end
 end

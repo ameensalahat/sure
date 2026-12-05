@@ -1,6 +1,6 @@
 <%# locals: (account:, url:) %>
 
-<% if Current.user&.preview_features_enabled? && Zakat::Settings.new(Current.user).enabled? %>
+<% if Current.user&.preview_features_enabled? && Current.user.religion_islam? && Zakat::Settings.new(Current.user).enabled? %>
   <%= render "accounts/form", account: account, url: url do |form| %>
     <%= form.select :subtype,
                     OtherAsset.subtype_options_for_select,

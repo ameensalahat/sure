@@ -1,5 +1,5 @@
 class Zakat::PurificationsController < ApplicationController
-  before_action :require_preview_features!
+  include ZakatGateable
   before_action :require_non_guest!
 
   def create

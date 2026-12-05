@@ -17,7 +17,7 @@ class Settings::PreferencesController < ApplicationController
   # UsersController#update flow (which expects a full user form payload).
   def update
     @user = Current.user
-    user_params = params.permit(user: [ :preview_features_enabled, :push_budget_warnings_enabled ]).fetch(:user, {})
+    user_params = params.permit(user: [ :preview_features_enabled, :push_budget_warnings_enabled, :religion ]).fetch(:user, {})
     preview_changed = false
 
     @user.with_locked_preferences do |updated_prefs|
@@ -25,6 +25,15 @@ class Settings::PreferencesController < ApplicationController
         enabled = ActiveModel::Type::Boolean.new.cast(user_params[:preview_features_enabled])
         preview_changed = updated_prefs["preview_features_enabled"] != enabled
         updated_prefs["preview_features_enabled"] = enabled
+      end
+      # Blank clears it; an unknown value changes nothing.
+      if user_params.key?(:religion)
+        religion = user_params[:religion].presence
+        if religion.nil?
+          updated_prefs.delete("religion")
+        elsif User::RELIGIONS.include?(religion)
+          updated_prefs["religion"] = religion
+        end
       end
       if user_params.key?(:push_budget_warnings_enabled) && updated_prefs["preview_features_enabled"] == true
         updated_prefs["push_budget_warnings_enabled"] =

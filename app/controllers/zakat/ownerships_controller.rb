@@ -1,7 +1,7 @@
 # The owner of a shared account sets who owns how much of it for zakat, or
 # keeps it all with one click. Same rules as the sharing page.
 class Zakat::OwnershipsController < ApplicationController
-  before_action :require_preview_features!
+  include ZakatGateable
   before_action :require_non_guest!
   before_action :require_zakat_enabled!
 

@@ -4,7 +4,7 @@ class Zakat::PastYearsControllerTest < ActionDispatch::IntegrationTest
   setup do
     sign_in @user = users(:family_admin)
     @user.update!(preferences: { "preview_features_enabled" => true,
-                                 "zakat" => { "enabled" => true, "madhhab" => "hanafi", "nisab_basis" => "gold_85g", "zakat_date" => Date.current.iso8601 } })
+                                 "religion" => "islam", "zakat" => { "enabled" => true, "madhhab" => "hanafi", "nisab_basis" => "gold_85g", "zakat_date" => Date.current.iso8601 } })
   end
 
   test "asks how many years, then lists each year" do
@@ -25,11 +25,11 @@ class Zakat::PastYearsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "requires preview features and zakat" do
-    @user.update!(preferences: { "zakat" => { "enabled" => true } })
+    @user.update!(preferences: { "religion" => "islam", "zakat" => { "enabled" => true } })
     get zakat_past_years_url
     assert_response :redirect
 
-    @user.update!(preferences: { "preview_features_enabled" => true })
+    @user.update!(preferences: { "preview_features_enabled" => true, "religion" => "islam" })
     get zakat_past_years_url
     assert_redirected_to edit_zakat_settings_url
   end

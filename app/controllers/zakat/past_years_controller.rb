@@ -1,5 +1,5 @@
 class Zakat::PastYearsController < ApplicationController
-  before_action :require_preview_features!
+  include ZakatGateable
 
   def show
     settings = Zakat::Settings.new(Current.user)

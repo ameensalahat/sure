@@ -1043,6 +1043,16 @@ class User < ApplicationRecord
     preferences&.dig("preview_features_enabled") == true
   end
 
+  # Optional, set by the user on the Preferences page. Zakat is shown only to users who chose Islam.
+  RELIGIONS = %w[islam other].freeze
+
+  def religion
+    value = preferences&.dig("religion")
+    value if RELIGIONS.include?(value)
+  end
+
+  def religion_islam? = religion == "islam"
+
   # The experimental Sankey comparison chart (and its feedback prompt) is
   # opt-in on top of preview features, so a user can keep preview features
   # enabled without a second chart rendering underneath the cash flow widget.
