@@ -17,9 +17,15 @@ class Ai::LegacyEnvConfig
   LLM_FEATURES = %i[bill_setup extract_pdf detect_merchants enhance_merchants].freeze
   EMBEDDING_TIMEOUT = 120         # VectorStore::Embeddable's client
   EXTERNAL_ASSISTANT_TIMEOUT = 120 # Assistant::External::Client::TIMEOUT_READ
+  # Gemini serves only classify_asset, through its OpenAI-compatible API. GEMINI_API_KEY turns it
+  # on; GEMINI_MODEL picks the model.
+  GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai".freeze
+  GEMINI_DEFAULT_MODEL = "gemini-3.5-flash-lite".freeze
+  GEMINI_TIMEOUT = 30
+  GEMINI_MAX_RETRIES = 2
 
   # The inputs a snapshot depends on, so Ai::Config rebuilds when one changes.
-  ENV_PREFIXES = %w[OPENAI_ ANTHROPIC_ LLM_ JEV_ EMBEDDING_ VECTOR_STORE_ EXTERNAL_ASSISTANT_].freeze
+  ENV_PREFIXES = %w[OPENAI_ ANTHROPIC_ LLM_ JEV_ EMBEDDING_ VECTOR_STORE_ EXTERNAL_ASSISTANT_ GEMINI_].freeze
   SETTING_FIELDS = %i[
     openai_access_token openai_uri_base openai_model openai_request_timeout anthropic_access_token anthropic_model
     anthropic_base_url llm_provider jev_api_key jev_endpoint jev_model external_assistant_url external_assistant_token
@@ -38,6 +44,7 @@ class Ai::LegacyEnvConfig
     llm = { openai: openai(vector_store: backend == :openai), anthropic: anthropic }.compact
     jev_model = jev
     agent_model = external_assistant
+    gemini_model = gemini
     embed_model = embedding_model if %i[pgvector qdrant].include?(backend)
     embed_route_model = embed_route(backend, llm[:openai], embed_model)
 
@@ -46,9 +53,10 @@ class Ai::LegacyEnvConfig
     routes[:chat] = route_list(:chat, llm_models + [ agent_model ].compact)
     routes[:categorize] = route_list(:categorize, [ jev_model, *llm_models ].compact, conditions: { jev_model => :jev_family })
     routes[:embed] = route_list(:embed, [ embed_route_model ].compact)
+    routes[:classify_asset] = route_list(:classify_asset, [ gemini_model ].compact)
 
-    endpoints = (llm.values.map(&:first) + [ jev_model, agent_model, embed_model ].compact.map(&:endpoint)).uniq
-    models = (llm_models + [ jev_model, agent_model, embed_model, embed_route_model ]).compact.uniq
+    endpoints = (llm.values.map(&:first) + [ jev_model, agent_model, embed_model, gemini_model ].compact.map(&:endpoint)).uniq
+    models = (llm_models + [ jev_model, agent_model, embed_model, embed_route_model, gemini_model ]).compact.uniq
 
     Ai::Config.new(endpoints:, models:, routes: routes.reject { |_, list| list.empty? }, vector_store_backend: backend)
   end
@@ -121,6 +129,18 @@ class Ai::LegacyEnvConfig
         agent_settings: { allowed_emails: allowed, agent_id: config.agent_id, session_key: config.session_key }
       )
       Ai::Config::Model.new(endpoint:, name: config.model)
+    end
+
+    # The probe sends a tiny chat request: Gemini lists its models as `models/<name>`.
+    def gemini
+      key = env("GEMINI_API_KEY")
+      return unless key
+
+      endpoint = Ai::Config::Endpoint.new(
+        name: "gemini", protocol: :compatible, base_url: GEMINI_BASE_URL, api_key: key, location: :cloud,
+        timeout_seconds: env("GEMINI_REQUEST_TIMEOUT") || GEMINI_TIMEOUT, max_retries: GEMINI_MAX_RETRIES, probe_check: :chat
+      )
+      Ai::Config::Model.new(endpoint:, name: env("GEMINI_MODEL") || GEMINI_DEFAULT_MODEL, capabilities: %i[structured_output])
     end
 
     # The vector store rule VectorStore::Registry used: VECTOR_STORE_PROVIDER, else pgvector on

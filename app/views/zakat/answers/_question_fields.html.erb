@@ -2,17 +2,32 @@
 <% name = question.security ? (question.security.name.presence || question.security.ticker) : question.account.name %>
 <% target = Zakat::Questions.target(question.account, question.security) %>
 <% label = t("zakat.answers.questions.#{question.key}.label", name: name) %>
-<%= answers.fields_for question.key do |key_fields| %>
-  <% if question.options.any? %>
-    <%= key_fields.select target,
-          question.options.map { |option| [ t(option[:label_key]), option[:value] ] },
-          { label: label, selected: question.answer || question.suggested, include_blank: t("zakat.answers.form.no_answer") } %>
-  <% else %>
-    <%= key_fields.text_field target, label: label, value: question.answer %>
+<% kind_question = question.key == :other_asset_kind %>
+<% suggest = kind_question && ai_feature_available?(Zakat::AssetTypeSuggester::FEATURE) %>
+<%= tag.div class: "space-y-2", data: ({ controller: "zakat-asset-suggestion" } if suggest) do %>
+  <%= answers.fields_for question.key do |key_fields| %>
+    <% if question.options.any? %>
+      <%= key_fields.select target,
+            question.options.map { |option| [ t(option[:label_key]), option[:value] ] },
+            { label: label, selected: question.answer || question.suggested, include_blank: t("zakat.answers.form.no_answer") },
+            { data: ({ zakat_asset_suggestion_target: "kind", action: "zakat-asset-suggestion#toggle" } if suggest) } %>
+    <% else %>
+      <%= key_fields.text_field target, label: label, value: question.answer %>
+    <% end %>
   <% end %>
-<% end %>
-<% if question.key == :other_asset_kind %>
-  <%= answers.fields_for Zakat::Questions::DESCRIPTION_KEY do |description_fields| %>
-    <%= description_fields.text_field target, label: t("zakat.answers.form.description"), value: question.note %>
+  <% if kind_question %>
+    <%= answers.fields_for Zakat::Questions::DESCRIPTION_KEY do |description_fields| %>
+      <%= description_fields.text_field target, label: t("zakat.answers.form.description"), value: question.note,
+            data: ({ zakat_asset_suggestion_target: "description", action: "input->zakat-asset-suggestion#toggle" } if suggest) %>
+    <% end %>
+  <% end %>
+  <% if suggest %>
+    <% frame_id = dom_id(question.account, :zakat_asset_suggestion) %>
+    <div class="hidden" data-zakat-asset-suggestion-target="panel">
+      <%= render DS::Button.new(text: t("zakat.asset_suggestions.button"), variant: :outline, size: :sm, icon: "sparkles",
+            type: "submit", formaction: zakat_asset_suggestion_path(question.account), formmethod: "post", formnovalidate: true,
+            data: { turbo_frame: frame_id, zakat_asset_suggestion_target: "button" }) %>
+      <%= turbo_frame_tag frame_id, class: "block mt-2" %>
+    </div>
   <% end %>
 <% end %>

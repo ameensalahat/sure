@@ -21,6 +21,37 @@ en:
           other: "Across %{count} zakat years"
         from: from
         back: Back to zakat
+    asset_suggestions:
+      button: Suggest type
+      create:
+        suggested_kind: "Suggested type:"
+        use: "Use %{kind}"
+        destination: "This looks like a %{type} account in Sure."
+        destination_hint: If it is, add it there as that account type. This asset and your zakat do not change until you do.
+        check_first: "Check first:"
+        question_intro: "Sure needs one more detail:"
+        clarify_hint: Add the answer to the description and ask again, or choose the type yourself.
+        no_match: None of the types fits this description. Choose the type yourself or review it manually.
+        manual: This is only a suggestion. You can still choose any type yourself.
+        errors:
+          failed: No suggestion is available right now. Choose the type yourself.
+          too_long: The description is too long. Shorten it and try again.
+        questions:
+          account_description: "What kind of account or holding does this balance belong to?"
+          asset_purpose: "Do you hold this for resale, personal use, or use in the business?"
+          asset_type: "What does this amount represent?"
+          cash_redemption: "Can you withdraw this credit as cash, or can you only spend it with the issuer?"
+          cheque_direction: "Did you receive this cheque, or did you write it to pay someone?"
+          cheque_status: "Has this cheque cleared?"
+          collectibility: "Do you expect the payer to settle this amount?"
+          debt_direction: "Does someone owe you this amount, or do you owe it to someone?"
+          deposit_refundability: "Can you get this deposit back?"
+          duplicate_coverage: "Is the same amount already recorded as a bank balance, an invoice, or another asset?"
+          metal_type: "Is the item gold, silver, or another material?"
+          ownership_confirmed: "Is your ownership and the value of your share confirmed?"
+          receivable_confirmed: "Has the payer confirmed that this amount is owed to you?"
+          review_account_type: "Is this asset already recorded under another Sure account type, or is this money you owe?"
+          split_assets: "Does this amount combine different items? Enter each item and its value separately."
     nav: Zakat
     shared:
       none: "—"

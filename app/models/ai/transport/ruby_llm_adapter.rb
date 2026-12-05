@@ -62,6 +62,23 @@ module Ai::Transport::RubyLlmAdapter
       end
     end
 
+    # A reply cut short is broken JSON, so it fails the parse rather than passing as a partial answer.
+    def run_generate_json(model, instructions:, input:, schema:, max_output_tokens:, timeout:)
+      chat = ruby_llm_chat(model, timeout:)
+               .with_instructions(instructions)
+               .with_schema(schema)
+               .with_max_output_tokens(max_output_tokens)
+      chat.add_message(role: :user, content: input)
+      message = mapping_errors { chat.generate }
+      content = message.content
+      parsed = content.is_a?(Hash) ? content : JSON.parse(content.to_s)
+      raise Ai::Error::InvalidOutput, "the reply isn't a JSON object" unless parsed.is_a?(Hash)
+
+      parsed
+    rescue JSON::ParserError
+      raise Ai::Error::InvalidOutput, "the reply isn't valid JSON"
+    end
+
     # A Hash keyed by call id on 2.1.1, a collection of ToolCall on 2.2 (RubyLLM #1380).
     def tool_calls(message)
       calls = message.tool_calls

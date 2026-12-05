@@ -15,11 +15,14 @@ en:
     consent_rows:
       bill_setup: Bills
       categorize: Categories
+      classify_asset: Asset types
       chat: Chat
       detect_merchants: Merchants
       embed: Documents
       extract_pdf: PDF import
     sends:
+      asset_description: The description you typed for the asset
+      asset_name: The asset's name
       bill_configuration: The bill's current settings
       category_names: Your category names
       chat_messages: Your chat messages

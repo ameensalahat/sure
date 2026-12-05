@@ -1,0 +1,25 @@
+{
+  "sure_commit": "cd225bbbbc70dfefe27a8e5d564a58b7a94b0217",
+  "routes": {
+    "cash": ["Depository", "cash", "Physical cash the user owns, explicitly unrecorded or with unknown prior coverage."],
+    "checking": ["Depository", "checking", "An explicit checking or current account balance."],
+    "savings": ["Depository", "savings", "An explicit bank savings account balance."],
+    "bank_cd": ["Depository", "cd", "An explicit bank certificate of deposit, distinct from a refundable security deposit."],
+    "brokerage": ["Investment", "brokerage", "An explicit brokerage account or its listed holdings, distinct from a direct private-company stake."],
+    "gold": ["Investment", "gold", "Explicit gold bars, gold bullion or digital gold itself, distinct from silver, jewellery, gold funds or stock held for resale."],
+    "pension": ["Investment", "pension", "An explicit pension account balance, rather than a payment pending receipt."],
+    "crypto_wallet": ["Crypto", "wallet", "Owned cryptocurrency in an explicit wallet."],
+    "crypto_exchange": ["Crypto", "exchange", "Owned cryptocurrency on an explicit exchange account."],
+    "property": ["Property", null, "A real estate asset the user owns. Do not infer a property subtype or its use."],
+    "vehicle": ["Vehicle", null, "A vehicle owned as a standalone asset. Goods explicitly held as resale inventory use trade_inventory."],
+    "card_balance": ["CreditCard", "credit_card", "An outstanding credit-card balance payable by the user, distinct from a card credit or gift card."],
+    "mortgage": ["Loan", "mortgage", "A mortgage balance payable by the user."],
+    "auto_loan": ["Loan", "auto", "An auto loan balance payable by the user."],
+    "loan_payable": ["Loan", "other", "A loan the user explicitly borrowed, with no more specific supported destination."],
+    "other_payable": ["OtherLiability", null, "A clear payable or non-loan debt of the user, such as an unpaid supplier invoice."]
+  },
+  "additional_questions": {
+    "cheque_direction": "Did you receive this cheque, or did you write it to pay someone?",
+    "account_description": "What kind of account or holding does this balance belong to?"
+  }
+}

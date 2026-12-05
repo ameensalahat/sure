@@ -23,7 +23,9 @@ module Ai::Routes
     detect_merchants:  { lane: :background,  needs: %i[structured_output],      consent: :family,
                          sends: %i[transaction_names merchant_names] },
     enhance_merchants: { lane: :background,  needs: %i[structured_output], consent_as: :detect_merchants, consent: :family,
-                         sends: %i[merchant_names] }
+                         sends: %i[merchant_names] },
+    classify_asset:    { lane: :interactive, needs: %i[structured_output],      consent: :user,
+                         sends: %i[asset_name asset_description] }
   }.freeze
 
   module_function
