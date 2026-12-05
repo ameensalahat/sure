@@ -62,7 +62,7 @@ Use this file as the rule source when implementing the zakat calculator in `amee
 | Property | single_family_home, apartment, condominium, townhouse, multi_family_home, second_home | Lived in (personal use) | Halal | None | exempt | Bukhari 1464 | VERIFIED |
 | Property | investment_property, commercial, plot, agri_land | Rented out | Halal if the use is halal | 2.5% of the rent only, not the property value. **Hawl start is disputed:** IIFA says one year after the rent is received; the Saudi Permanent Committee says from the contract date | zakatable (rent only) | IIFA 2 (2/2); IslamQA 132521 | DISPUTED (hawl start) |
 | Property | any | Held for sale | Halal | Market value as trade goods | zakatable | IslamQA 130487 (consensus reported by Ibn al-Mundhir) | VERIFIED |
-| Property | agri_land | Produces crops | — | Crop zakat (different rules) | — | Not researched | NEEDS_SCHOLAR |
+| Property | agri_land | Produces crops | — | Crop zakat on each harvest, not on the land (see Crops below) | — | See Crops | See Crops |
 | Vehicle | — | Personal use | Halal | None | exempt | Bukhari 1464 | VERIFIED |
 | Vehicle | — | Held for sale | Halal | Market value | zakatable | IslamQA 130487 | VERIFIED |
 | OtherAsset | — | Permissible women's jewellery that is worn | Halal | Per madhhab (see Madhhab-dependent rules) | madhhab-dependent | IslamQA 221758; Ibn Baz 5579 | VERIFIED per madhhab |
@@ -95,6 +95,19 @@ Use this file as the rule source when implementing the zakat calculator in `amee
 | real_estate (REITs) | Unknown | Unknown | None specific | NEEDS_SCHOLAR |
 | collectible | Halal | Only if held for sale | Bukhari 1464; IslamQA 130487 | VERIFIED |
 
+## Crops (zakat on a harvest)
+
+Worked out per harvest by the harvest calculator (`Zakat::Harvest`), outside the yearly calculation. Only the Hanafi rows are implemented.
+
+| Rule | Hanafi | Evidence | Status |
+| --- | --- | --- | --- |
+| Rate | A tenth where the land is watered by rain, rivers or springs; half a tenth where watering cost the owner (wells, pumps, bought water) | Bukhari 1483; Dar al-Ifta Egypt 15610 | VERIFIED |
+| Mixed watering | The way used for most of the season decides | Dar al-Ifta Egypt 15610 | VERIFIED |
+| Nisab and hawl | Abu Hanifa: none; due on any amount at harvest. Abu Yusuf and Muhammad: five awsuq, storable crops only | Dar al-Ifta Egypt 15610 | VERIFIED (school position per Abu Hanifa) |
+| Kharaj land | No tenth on land that pays kharaj | Dar al-Ifta Egypt 15610 | VERIFIED |
+| Growing costs deducted first | Disputed; the calculator uses the harvest the user enters | Dar al-Ifta Egypt 13476 (deducts costs) | DISPUTED |
+| Five awsuq in kilograms | About 653 kg is a common estimate; figures differ | — | NEEDS_SCHOLAR (shown as a note only) |
+
 ## Hawl and nisab rules (all madhhabs)
 
 | Rule | Detail | Evidence | Status |
@@ -105,6 +118,10 @@ Use this file as the rule source when implementing the zakat calculator in `amee
 | Deduct only the next 12 months of loan installments | No verified source | — | NEEDS_SCHOLAR |
 
 ## Sources
+
+- Bukhari 1483 (a tenth for land watered by the sky and springs, half a tenth for land watered by irrigation): https://sunnah.com/bukhari:1483
+- Dar al-Ifta Egypt 15610 Crops in the Hanafi school: https://www.dar-alifta.org/ar/fatwa/details/15610
+- Dar al-Ifta Egypt 13476 Crops and paying them: https://www.dar-alifta.org/ar/fatwa/details/13476
 
 - IIFA 10 (10/2) Bank interest: https://iifa-aifi.org/en/32234.html
 - IIFA 28 (3/4) Zakat on shares: https://iifa-aifi.org/en/32294.html

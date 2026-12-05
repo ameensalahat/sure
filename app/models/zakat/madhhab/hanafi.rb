@@ -20,6 +20,15 @@ module Zakat
       # Each co-owner pays on their own share once it reaches nisab with
       # their other wealth; shares are not pooled.
       def joint_ownership_policy = :each_owner_own_share
+      # zakat-rulings.md, Crops: a tenth of land watered by rain, rivers or springs, half a tenth
+      # where watering cost the owner (Bukhari 1483). Abu Hanifa sets no nisab and no hawl
+      # (Dar al-Ifta Egypt 15610).
+      HARVEST_RULE = HarvestRule.new(
+        rates: { "natural" => BigDecimal("0.10"), "costly" => BigDecimal("0.05") },
+        nisab_kg: nil,
+        evidence: "Bukhari 1483; Dar al-Ifta Egypt 15610"
+      )
+      def harvest_rule = HARVEST_RULE
     end
   end
 end

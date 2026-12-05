@@ -80,4 +80,8 @@ module ZakatHelper
     subtypes = type.const_defined?(:SUBTYPES, false) ? type::SUBTYPES : {}
     subtypes.dig(destination[:subtype], :long) || type.singular_display_name
   end
+
+  def zakat_kg(amount)
+    number_with_precision(amount, precision: 3, strip_insignificant_zeros: true, delimiter: ",")
+  end
 end

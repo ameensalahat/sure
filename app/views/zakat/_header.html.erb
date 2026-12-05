@@ -10,6 +10,7 @@
     <% end %>
   </div>
   <div class="flex flex-wrap gap-2">
+    <%= render DS::Link.new(text: t("zakat.show.harvest"), href: zakat_harvest_path, variant: :ghost, icon: "wheat") %>
     <%= render DS::Link.new(text: t("zakat.show.past_years"), href: zakat_past_years_path, variant: :ghost, icon: "history") %>
     <%= render DS::Link.new(text: t("zakat.show.edit_settings"), href: edit_zakat_settings_path, variant: :outline, icon: "settings-2") %>
   </div>

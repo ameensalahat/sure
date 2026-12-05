@@ -1,0 +1,60 @@
+<%= content_for :page_title, t(".title") %>
+
+<div class="space-y-4 text-primary">
+  <div class="flex flex-wrap items-end justify-between gap-4 pb-2">
+    <div>
+      <div class="flex items-center gap-2">
+        <h1 class="text-xl font-medium"><%= t(".title") %></h1>
+        <%= render DS::Pill.new(label: t("shared.preview"), size: :md) %>
+      </div>
+      <p class="mt-0.5 max-w-2xl text-sm text-secondary"><%= t(".explanation") %></p>
+    </div>
+    <%= render DS::Link.new(text: t(".back"), href: zakat_path, variant: :outline, icon: "arrow-left") %>
+  </div>
+
+  <%= render DS::Card.new do %>
+    <%= styled_form_with model: @harvest, scope: :harvest, url: zakat_harvest_path, method: :get, class: "space-y-3" do |form| %>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <%= form.number_field :harvest_kg, label: t(".harvest_kg"), value: params.dig(:harvest, :harvest_kg), min: 0, step: "any", required: true, inputmode: "decimal" %>
+        <%= form.number_field :ownership_percent, label: t(".ownership_percent"), value: params.dig(:harvest, :ownership_percent) || 100, min: 0, max: 100, step: "any", required: true, inputmode: "decimal" %>
+      </div>
+      <%= form.select :irrigation,
+            @rule.irrigations.map { |irrigation| [ t(".irrigations.#{irrigation}"), irrigation ] },
+            { label: t(".irrigation"), include_blank: t(".choose"), required: true,
+              help_text: t(".irrigation_hint") } %>
+      <% if params.key?(:harvest) && @harvest.errors.any? %>
+        <%= render DS::Alert.new(message: @harvest.errors.full_messages.to_sentence, variant: :error) %>
+      <% end %>
+      <%= render DS::Button.new(text: t(".calculate"), type: "submit", icon: "calculator") %>
+    <% end %>
+  <% end %>
+
+  <% if @calculated %>
+    <%= render DS::Card.new(class: "gap-4") do %>
+      <div>
+        <p class="text-sm text-secondary"><%= t(".due") %></p>
+        <p class="text-4xl font-medium tracking-tight tabular-nums privacy-sensitive"><%= t(".kg", amount: zakat_kg(@harvest.due_kg)) %></p>
+      </div>
+      <dl class="grid gap-2 text-sm sm:grid-cols-3">
+        <div>
+          <dt class="text-secondary"><%= t(".your_share") %></dt>
+          <dd class="tabular-nums privacy-sensitive"><%= t(".kg", amount: zakat_kg(@harvest.share_kg)) %></dd>
+        </div>
+        <div>
+          <dt class="text-secondary"><%= t(".rate") %></dt>
+          <dd><%= t(".rates.#{@harvest.irrigation}") %></dd>
+        </div>
+        <div>
+          <dt class="text-secondary"><%= t(".nisab") %></dt>
+          <dd><%= @rule.nisab_kg ? t(".kg", amount: zakat_kg(@rule.nisab_kg)) : t(".no_nisab") %></dd>
+        </div>
+      </dl>
+      <ul class="list-disc space-y-1 pl-5 text-sm text-secondary">
+        <% t(".notes").each do |note| %>
+          <li><%= note %></li>
+        <% end %>
+      </ul>
+      <p class="text-xs text-secondary"><%= t(".source", evidence: @rule.evidence) %></p>
+    <% end %>
+  <% end %>
+</div>

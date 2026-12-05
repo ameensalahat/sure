@@ -52,6 +52,35 @@ en:
           receivable_confirmed: "Has the payer confirmed that this amount is owed to you?"
           review_account_type: "Is this asset already recorded under another Sure account type, or is this money you owe?"
           split_assets: "Does this amount combine different items? Enter each item and its value separately."
+    harvests:
+      show:
+        title: Zakat on a harvest
+        explanation: Enter the crop you harvested and your share of it. Nothing is saved, and it does not change the zakat on your accounts.
+        back: Back to zakat
+        harvest_kg: Harvest (kg)
+        ownership_percent: Your share of the harvest (%)
+        irrigation: How was the land watered?
+        irrigation_hint: If both ways were used, choose the one used for most of the season.
+        choose: Choose…
+        irrigations:
+          natural: By rain, rivers or springs, at no cost
+          costly: By wells, pumps or bought water, at a cost
+        calculate: Calculate
+        due: Zakat due from the harvest
+        kg: "%{amount} kg"
+        your_share: Your share
+        rate: Rate
+        rates:
+          natural: 10% (a tenth)
+          costly: 5% (half a tenth)
+        nisab: Nisab
+        no_nisab: None in the Hanafi school
+        notes:
+          - "Abu Hanifa: zakat is due on any amount the land produces, with no nisab and no waiting year. It is due at harvest, and you can pay it from the crop."
+          - "His students Abu Yusuf and Muhammad require five awsuq (about 653 kg) and count only crops that can be stored. Ask a scholar if this applies to you."
+          - It applies to land that pays the tenth (ushr), not land under kharaj.
+          - Scholars differ on whether growing costs are taken off first. This uses the harvest you enter.
+        source: "Source: %{evidence}."
     nav: Zakat
     religion_required: Zakat is available when your religion is set to Islam in Preferences.
     shared:
@@ -134,6 +163,7 @@ en:
       estimate_early: "Estimate: %{date} is still ahead, so this uses today's values and prices. You may pay early; payments you record now count toward this year."
       upcoming: "Next year, due %{date}"
       past_years: Calculate zakat for previous years
+      harvest: Harvest zakat
       gross_assets: Gross assets on the zakat date
       statuses:
         due: Zakat is due

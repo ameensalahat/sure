@@ -509,6 +509,7 @@ Rails.application.routes.draw do
     match "asset_suggestions/:account_id", to: "asset_suggestions#create", via: %i[post patch], as: :asset_suggestion
     resources :ownerships, only: :update
     resource :past_years, only: :show
+    resource :harvest, only: :show
   end
 
   # Hub page fronting budgets + goals under a single "Plan" nav entry.

@@ -20,6 +20,8 @@ module Zakat
       def hawl_breaks_below_nisab? = raise(NotImplementedError)
       def interest_policy = raise(NotImplementedError) # -> :exclude_and_purify
       def joint_ownership_policy = raise(NotImplementedError) # -> :each_owner_own_share
+      # Zakat on a harvest (Zakat::Harvest) -> Zakat::Madhhab::HarvestRule
+      def harvest_rule = raise(NotImplementedError)
     end
   end
 end
