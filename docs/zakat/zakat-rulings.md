@@ -2,6 +2,8 @@
 
 Use this file as the rule source when implementing the zakat calculator in `ameensalahat/sure`. Version 2: adds verified Hanbali positions and corrects some Shafi'i rules.
 
+How the feature is built (settings, gating, the review, the harvest calculator and the AI asset suggestion) is in the [Zakat guide](../llm-guides/zakat.md).
+
 ## Rules for the implementing agent
 
 - **Do not invent rulings.** Every row marked `NEEDS_SCHOLAR` must not be auto-calculated. Show it to the user as "ruling not configured" and let them decide (include / exclude / custom amount).
