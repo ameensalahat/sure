@@ -12,6 +12,9 @@ module Zakat
       # The questions the user can answer for this account, as
       # [[question_key, security_or_nil], ...]
       def questions(account, settings:, valuation:) = raise(NotImplementedError)
+      # The question keys whose answer can change this madhhab's result;
+      # the review asks only these. -> Array<Symbol>
+      def relevant_question_keys = raise(NotImplementedError)
       def interest_policy = raise(NotImplementedError) # -> :exclude_and_purify
       def joint_ownership_policy = raise(NotImplementedError) # -> :each_owner_own_share
     end
