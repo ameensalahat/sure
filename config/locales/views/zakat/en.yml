@@ -9,6 +9,9 @@ en:
       edit_settings: Zakat settings
       missing_prices: Your exchange rate provider does not supply gold/silver prices
       summary: Summary
+      pending_questions:
+        one: 1 question changes your zakat
+        other: "%{count} questions change your zakat"
       status: Status
       reason: Reason
       madhhab: Madhhab
@@ -28,6 +31,7 @@ en:
         missing_prices: A gold, silver or exchange rate price is missing
         missing_exchange_rate: A zakat payment has no exchange rate to the family currency
       nisab: Nisab
+      alternative: "Other nisab basis: %{basis}"
       nisab_basis: Nisab basis
       bases:
         gold_85g: Gold, 85 g
@@ -38,6 +42,7 @@ en:
       nisab_threshold: Nisab threshold
       price_source: Price source
       lines: Accounts
+      stale_value: (old value, please update it)
       columns:
         account: Account
         security: Holding
@@ -45,10 +50,12 @@ en:
         amount: Amount
         share: Your share
         converted: Converted
+        last_updated: Value last updated
         treatment: Treatment
         reason: Reason
         question: Question
         evidence: Evidence
+        explanation: Explanation
       treatments:
         zakatable: Zakatable
         exempt: Exempt
@@ -86,6 +93,8 @@ en:
         nisab_basis: Nisab basis
         choose: Choose…
         zakat_date: Zakat date
+        suggested_date: "Suggested: %{date}. Your wealth first stayed at or above nisab for a full lunar year from %{start}."
+        suggested_date_running: "Suggested: %{date}. Your wealth reached nisab on %{start} and the lunar year is still running."
         metals: Mark gold or silver held as other assets
         metal_options:
           none: Not gold or silver
@@ -99,3 +108,29 @@ en:
       create:
         success: Zakat payment recorded
         invalid: The payment was not recorded. Check the account, amount and date.
+    explanation:
+      treatments:
+        zakatable: Counted in your zakat at 2.5%.
+        exempt: Not zakatable.
+        deductible: A debt, taken off your zakatable wealth.
+        needs_answer: Not counted until you answer a question about it.
+        purify: Interest is not yours to keep. Give it away in full; it is not zakat and is not counted.
+      reasons:
+        assumed_personal_use: Taken to be for personal use, which carries no zakat.
+        assumed_work_use: Taken to be used for your work, which carries no zakat. Answer the question if you hold it to sell.
+        held_for_sale: You hold it to sell, so it is zakatable at its value.
+        personal_use: You keep it for your own use, so it carries no zakat.
+        repayment_expected: Money owed to you that you expect to be repaid is zakatable.
+        trade_goods: Goods held for resale are zakatable at their value.
+        trading: Shares bought to trade are zakatable at their market value.
+        work_equipment: Equipment you use for work carries no zakat.
+        conventional_interest: Interest from a conventional bank or scheme.
+        excluded_from_reports: This account is left out of Sure's reports; for zakat it is treated as shown.
+        haram_product: Conventional insurance is not a permitted product, so it is not counted.
+        islamic_institution: Held at an Islamic bank, so the whole balance, profit included, is zakatable.
+        locked_until_received: Locked until you receive it, so it carries no zakat yet.
+        missing_exchange_rate: There is no exchange rate for it on the zakat date, so it cannot be counted yet.
+        missing_prices: A price is missing, so it cannot be counted yet.
+      share: "Your share is %{percent}%."
+      stale_value: "Its value was last updated on %{date}, more than %{days} days before the zakat date. Please update it."
+      evidence: "Source: %{evidence}."
