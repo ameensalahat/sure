@@ -37,6 +37,10 @@ sources:
     title: IIFA Resolution 10 (10/2), bank interest
     url: https://iifa-aifi.org/en/32234.html
     citations: [ "IIFA 10" ]
+  iifa_21:
+    title: IIFA Resolution 21 (9/3), paper money
+    url: https://iifa-aifi.org/en/32270.html
+    citations: [ "IIFA 21" ]
   iifa_28:
     title: IIFA Resolution 28 (3/4), zakat on shares
     url: https://iifa-aifi.org/en/32294.html

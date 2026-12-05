@@ -38,7 +38,7 @@ Use this file as the rule source when implementing the zakat calculator in `amee
 
 | accountable_type | subtype | Condition / user input | Halal status | Zakat treatment | Bucket | Evidence | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Depository | cash | — | Halal | Full balance | zakatable | Money is zakatable | VERIFIED |
+| Depository | cash | — | Halal | Full balance | zakatable | IIFA 21 (9/3) | VERIFIED |
 | Depository | checking | No interest | Halal | Full balance | zakatable | — | VERIFIED |
 | Depository | checking | Earns interest | Interest = haram | Capital zakatable; interest to purify | zakatable + purify | IIFA 10 (10/2) | VERIFIED |
 | Depository | savings | Conventional (interest) | Interest = haram | Capital zakatable; interest to purify | zakatable + purify | IIFA 10 (10/2) | VERIFIED |
@@ -88,7 +88,7 @@ Use this file as the rule source when implementing the zakat calculator in `amee
 | private_equity | Halal if the business is halal | Same as stock | IIFA 63 | VERIFIED |
 | bond | Haram (conventional) | Capital zakatable; interest to purify | IIFA 62 (11/6) | VERIFIED |
 | loan | Haram (interest instruments) | Capital zakatable; interest to purify | IIFA 10 (10/2) | VERIFIED |
-| cash | Halal (unless interest-bearing) | Full value | — | VERIFIED |
+| cash | Halal (unless interest-bearing) | Full value | IIFA 21 (9/3) | VERIFIED |
 | cryptocurrency | Disputed | Full market value if owned | IIFA 237; Dar al-Ifta Egypt 4205; IslamQA 505892 | DISPUTED |
 | precious_metal | Halal with spot + allocation conditions | Market value as gold/silver | AAOIFI Standard 57 | VERIFIED |
 | commodity | Spot: halal. Futures/options: not permissible | If held for sale: market value | IIFA 63 (1/7) | VERIFIED |
@@ -124,6 +124,7 @@ Worked out per harvest by the harvest calculator (`Zakat::Harvest`), outside the
 - Dar al-Ifta Egypt 13476 Crops and paying them: https://www.dar-alifta.org/ar/fatwa/details/13476
 
 - IIFA 10 (10/2) Bank interest: https://iifa-aifi.org/en/32234.html
+- IIFA 21 (9/3) Paper money takes the rulings of gold and silver, zakat included: https://iifa-aifi.org/en/32270.html
 - IIFA 28 (3/4) Zakat on shares: https://iifa-aifi.org/en/32294.html
 - IIFA 108 (2/12) Credit cards: https://iifa-aifi.org/en/32584.html
 - IIFA 237 (8/24) Electronic currencies: https://iifa-aifi.org/en/5980.html

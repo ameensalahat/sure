@@ -29,7 +29,7 @@ module Zakat
           {
             account_type: "Depository", subtypes: %w[cash],
             lines: [ { treatment: :zakatable, amount: :balance } ],
-            evidence: "Account types: Depository cash"
+            evidence: "IIFA 21 (9/3): paper money takes the rulings of gold and silver, so cash is zakatable"
           },
           {
             account_type: "Depository", subtypes: %w[hsa],
@@ -235,7 +235,7 @@ module Zakat
           {
             sub_classes: %w[cash],
             line: { treatment: :zakatable },
-            evidence: "zakat-rulings.md, Securities: cash holdings count at full value"
+            evidence: "IIFA 21 (9/3): cash holdings are money, zakatable at full value"
           },
           {
             sub_classes: %w[bond loan],
