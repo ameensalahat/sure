@@ -56,11 +56,12 @@ class AccountSharingsController < ApplicationController
   private
 
     # Zakat ownership shares (preview). Each shared member may hold a
-    # percent; the owner keeps the rest. Raises InvalidShare, which rolls
-    # the whole update back.
+    # percent; the owner keeps the rest. Saving here also confirms the split
+    # for the zakat page. Raises InvalidShare, which rolls the whole update back.
     def update_ownership_percents!
       shared = sharing_members_params.select { |member| ActiveModel::Type::Boolean.new.cast(member[:shared]) }
-      @account.ownership.replace!(shared.to_h { |member| [ member[:user_id], member[:percent] ] })
+      Zakat::Ownership.new(user: Current.user, family: Current.family)
+        .confirm_split!(@account, shared.to_h { |member| [ member[:user_id], member[:percent] ] })
     end
 
     def set_account

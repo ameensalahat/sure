@@ -505,6 +505,7 @@ Rails.application.routes.draw do
     resources :payments, only: :create
     resources :purifications, only: :create
     resource :answers, only: :update
+    resources :ownerships, only: :update
   end
 
   # Hub page fronting budgets + goals under a single "Plan" nav entry.

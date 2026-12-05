@@ -25,6 +25,7 @@ class Zakat::CalculatorTest < ActiveSupport::TestCase
 
     def deduct_debts? = @deduct_debts
     def questions(account, settings:, valuation:) = []
+    def relevant_question_keys = []
     def hawl_checker = Zakat::Madhhab::Hanafi::Hawl
   end
 
@@ -65,12 +66,14 @@ class Zakat::CalculatorTest < ActiveSupport::TestCase
     shared = @family.accounts.create!(name: "Shared", accountable: Depository.new(subtype: "checking"), currency: "ILS",
       balance: 99_000, owner: users(:sure_support_staff))
     AccountShare.create!(account: shared, user: @user, permission: "full_control", include_in_finances: true)
+    Zakat::Ownership.new(user: users(:sure_support_staff), family: @family).confirm_split!(shared, {})
 
     create_balance(account: bank, date: @start_date, balance: 30_000)
     { wallet => 5_000, bank => 30_000, savings => 10_000, car => 40_000, visa => 3_000, shared => 99_000 }.each do |account, amount|
       create_balance(account: account, date: @zakat_date, balance: amount)
     end
     Zakat::Settings.new(@user).update!(enabled: true, madhhab: "hanafi", nisab_basis: "gold_85g", zakat_date: @zakat_date)
+    Zakat::Settings.new(@user).answer!(:hold_to_sell, account: car, value: "no")
 
     result = Zakat::Calculator.new(user: @user.reload, family: @family).result
 
@@ -105,7 +108,7 @@ class Zakat::CalculatorTest < ActiveSupport::TestCase
     islamic = account!("Islamic savings", Depository.new(subtype: "savings"), balance: 10_000, institution_name: "Example Islamic Bank")
     pension = account!("Pension", Investment.new(subtype: "pension"), balance: 20_000)
     AccountShare.create!(account: joint, user: wife, permission: "full_control", include_in_finances: true)
-    joint.ownership.replace!(wife.id => 50)
+    Zakat::Ownership.new(user: @user, family: @family).confirm_split!(joint, wife.id => 50)
     joint.entries.create!(date: @start_date + 30, name: "Interest", amount: -600, currency: "ILS",
       entryable: Transaction.new(investment_activity_label: "Interest"))
     islamic.entries.create!(date: @start_date + 30, name: "Profit", amount: -250, currency: "ILS", entryable: Transaction.new)
@@ -143,40 +146,8 @@ class Zakat::CalculatorTest < ActiveSupport::TestCase
   end
 
   test "E3 end to end: the full worked example" do
-    wife = users(:sure_support_staff)
-    Zakat::IslamicInstitutions.stubs(:entries).returns([ { "name" => "Example Islamic Bank", "aliases" => [], "domains" => [] } ])
-    wallet = account!("Wallet", Depository.new(subtype: "cash"))
-    joint = account!("Joint savings", Depository.new(subtype: "savings"))
-    islamic = account!("Islamic savings", Depository.new(subtype: "savings"), institution_name: "Example Islamic Bank")
-    checking = account!("Checking", Depository.new(subtype: "checking"))
-    pension = account!("Pension", Investment.new(subtype: "pension"))
-    house = account!("House", Property.new)
-    car = account!("Car", Vehicle.new)
-    watch = account!("Watch", OtherAsset.new)
-    brokerage = account!("Brokerage", Investment.new(subtype: "brokerage"))
-    visa = account!("Visa", CreditCard.new)
-    car_loan = account!("Car loan", Loan.new)
-    AccountShare.create!(account: joint, user: wife, permission: "full_control", include_in_finances: true)
-    joint.ownership.replace!(wife.id => 50)
-    joint.entries.create!(date: @start_date + 30, name: "Interest", amount: -600, currency: "ILS",
-      entryable: Transaction.new(investment_activity_label: "Interest"))
-    shares = Security.create!(ticker: "ZKTSHR", name: "Example shares", asset_sub_class: "stock")
-    brokerage.holdings.create!(security: shares, date: @zakat_date, qty: 10, price: 500, amount: 5_000, currency: "ILS")
-    balances = {
-      wallet => 30_000, joint => 20_000, islamic => 10_000, checking => 19_000, pension => 20_000,
-      house => 400_000, car => 40_000, watch => 6_000, brokerage => [ 5_000, 0 ], visa => 3_000, car_loan => 15_000
-    }
-    balances.each do |account, (amount, cash)|
-      [ @start_date, @zakat_date ].each { |date| create_balance(account: account, date: date, balance: amount, cash_balance: cash) }
-    end
-
-    settings = Zakat::Settings.new(@user)
-    settings.update!(enabled: true, madhhab: "hanafi", nisab_basis: "gold_85g", zakat_date: @zakat_date)
-    settings.answer!(:hold_to_sell, account: house, value: "no")
-    settings.answer!(:hold_to_sell, account: car, value: "no")
-    settings.answer!(:other_asset_kind, account: watch, value: "belongings")
-    settings.answer!(:hold_to_sell, account: watch, value: "no")
-    Zakat::Payments.new(user: @user, family: @family).record!(account: checking, amount: 500, date: @zakat_date - 60)
+    example = worked_example!
+    shares, brokerage, car_loan = example.values_at(:shares, :brokerage, :car_loan)
 
     result = Zakat::Calculator.new(user: @user.reload, family: @family).result
 
@@ -204,6 +175,45 @@ class Zakat::CalculatorTest < ActiveSupport::TestCase
     assert_equal "silver_595g", result.alternative.nisab_detail[:basis]
     assert_equal :due, result.alternative.status
     assert_equal Money.new(1_655, "ILS"), result.alternative.zakat_due
+  end
+
+  test "Phase 4 end to end: a shared zakatable account waits for its split" do
+    example = worked_example!
+    wife, islamic, house = example.values_at(:wife, :islamic, :house)
+    Zakat::Settings.new(wife).update!(enabled: true, madhhab: "hanafi", nisab_basis: "gold_85g", zakat_date: @zakat_date)
+    [ islamic, house ].each do |account|
+      AccountShare.create!(account: account, user: wife, permission: "full_control", include_in_finances: true)
+    end
+
+    review = Zakat::Questions.new(user: @user.reload, family: @family,
+      accounts: Zakat::Ownership.new(user: @user, family: @family).accounts).review
+    assert_equal "no", review.find { |question| question.key == :hold_to_sell && question.account == house }.answer
+
+    result = Zakat::Calculator.new(user: @user, family: @family).result
+    assert_equal :needs_ownership, result.status
+    assert_equal [ islamic ], result.ownership_needed
+    assert result.lines.any?
+    assert_nil result.net
+    assert_nil result.zakat_due
+
+    wife_result = Zakat::Calculator.new(user: wife.reload, family: @family).result
+    assert_equal :waiting_for_owner, wife_result.status
+    assert_equal [ islamic ], wife_result.waiting_on
+    assert_nil wife_result.zakat_due
+
+    Zakat::Ownership.new(user: @user, family: @family).confirm_split!(islamic, wife.id => 50)
+    result = Zakat::Calculator.new(user: @user.reload, family: @family).result
+    assert_equal :due, result.status
+    assert_empty result.ownership_needed
+    assert_equal Money.new(63_700, "ILS"), result.zakatable_total
+    assert_equal Money.new(61_200, "ILS"), result.net
+    assert_equal Money.new(1_530, "ILS"), result.zakat_due
+    assert_equal :not_due, Zakat::Calculator.new(user: wife.reload, family: @family).result.status
+
+    AccountShare.create!(account: islamic, user: users(:josh), permission: "read_only", include_in_finances: true)
+    result = Zakat::Calculator.new(user: @user.reload, family: @family).result
+    assert_equal :needs_ownership, result.status
+    assert_equal [ islamic ], result.ownership_needed
   end
 
   test "30,000 on the zakat date and 20,000 today is zakat on 30,000, on the day and two months later" do
@@ -387,7 +397,102 @@ class Zakat::CalculatorTest < ActiveSupport::TestCase
     assert_equal :missing_exchange_rate, result.reason
   end
 
+  test "a shared zakatable account without a confirmed split shows the lines and no figures" do
+    bank = account!("Joint", Depository.new(subtype: "checking"))
+    AccountShare.create!(account: bank, user: users(:sure_support_staff), permission: "full_control", include_in_finances: true)
+    [ @start_date, @zakat_date ].each { |date| create_balance(account: bank, date: date, balance: 30_000) }
+    Zakat::Madhhab.stubs(:for).returns(FakeRules.new(bank.id => [ [ :zakatable, :balance ] ]))
+
+    result = calculator.result
+
+    assert_equal :needs_ownership, result.status
+    assert_equal [ bank ], result.ownership_needed
+    assert_equal [ bank ], result.lines.map { |row| row.line.account }
+    assert_nil result.net
+    assert_nil result.zakat_due
+    assert_nil result.remaining
+
+    Zakat::Ownership.new(user: @user, family: @family).confirm_split!(bank, {})
+    result = calculator.result
+
+    assert_equal :due, result.status
+    assert_equal BigDecimal(100), result.ownership[bank.id]
+    assert_equal Money.new(30_000, "ILS"), result.net
+    assert_equal Money.new(750, "ILS"), result.zakat_due
+  end
+
+  test "a shared account that is not zakatable never holds the result back" do
+    house = account!("House", Property.new)
+    AccountShare.create!(account: house, user: users(:sure_support_staff), permission: "full_control", include_in_finances: true)
+    create_balance(account: house, date: @zakat_date, balance: 400_000)
+    Zakat::Madhhab.stubs(:for).returns(FakeRules.new(house.id => [ [ :exempt, :balance ] ]))
+
+    result = calculator.result
+
+    assert_equal :not_due, result.status
+    assert_empty result.ownership_needed
+  end
+
+  test "a member waits for the owner to set the shares and sees no figures" do
+    joint = @family.accounts.create!(name: "Joint", accountable: Depository.new(subtype: "checking"), currency: "ILS",
+      balance: 30_000, owner: users(:sure_support_staff))
+    AccountShare.create!(account: joint, user: @user, permission: "full_control", include_in_finances: true)
+    [ @start_date, @zakat_date ].each { |date| create_balance(account: joint, date: date, balance: 30_000) }
+    Zakat::Madhhab.stubs(:for).returns(FakeRules.new(joint.id => [ [ :zakatable, :balance ] ]))
+
+    result = calculator.result
+
+    assert_equal :waiting_for_owner, result.status
+    assert_equal [ joint ], result.waiting_on
+    assert_nil result.zakat_due
+
+    Zakat::Ownership.new(user: users(:sure_support_staff), family: @family).confirm_split!(joint, @user.id => 50)
+    result = calculator.result
+
+    assert_equal :not_due, result.status
+    assert_equal Money.new(15_000, "ILS"), result.net
+  end
+
   private
+    # The E3 worked example: zakat 1,655, remaining 1,155, purify 300.
+    def worked_example!
+      wife = users(:sure_support_staff)
+      Zakat::IslamicInstitutions.stubs(:entries).returns([ { "name" => "Example Islamic Bank", "aliases" => [], "domains" => [] } ])
+      wallet = account!("Wallet", Depository.new(subtype: "cash"))
+      joint = account!("Joint savings", Depository.new(subtype: "savings"))
+      islamic = account!("Islamic savings", Depository.new(subtype: "savings"), institution_name: "Example Islamic Bank")
+      checking = account!("Checking", Depository.new(subtype: "checking"))
+      pension = account!("Pension", Investment.new(subtype: "pension"))
+      house = account!("House", Property.new)
+      car = account!("Car", Vehicle.new)
+      watch = account!("Watch", OtherAsset.new)
+      brokerage = account!("Brokerage", Investment.new(subtype: "brokerage"))
+      visa = account!("Visa", CreditCard.new)
+      car_loan = account!("Car loan", Loan.new)
+      AccountShare.create!(account: joint, user: wife, permission: "full_control", include_in_finances: true)
+      Zakat::Ownership.new(user: @user, family: @family).confirm_split!(joint, wife.id => 50)
+      joint.entries.create!(date: @start_date + 30, name: "Interest", amount: -600, currency: "ILS",
+        entryable: Transaction.new(investment_activity_label: "Interest"))
+      shares = Security.create!(ticker: "ZKTSHR", name: "Example shares", asset_sub_class: "stock")
+      brokerage.holdings.create!(security: shares, date: @zakat_date, qty: 10, price: 500, amount: 5_000, currency: "ILS")
+      balances = {
+        wallet => 30_000, joint => 20_000, islamic => 10_000, checking => 19_000, pension => 20_000,
+        house => 400_000, car => 40_000, watch => 6_000, brokerage => [ 5_000, 0 ], visa => 3_000, car_loan => 15_000
+      }
+      balances.each do |account, (amount, cash)|
+        [ @start_date, @zakat_date ].each { |date| create_balance(account: account, date: date, balance: amount, cash_balance: cash) }
+      end
+
+      settings = Zakat::Settings.new(@user)
+      settings.update!(enabled: true, madhhab: "hanafi", nisab_basis: "gold_85g", zakat_date: @zakat_date)
+      settings.answer!(:hold_to_sell, account: house, value: "no")
+      settings.answer!(:hold_to_sell, account: car, value: "no")
+      settings.answer!(:other_asset_kind, account: watch, value: "belongings")
+      settings.answer!(:hold_to_sell, account: watch, value: "no")
+      Zakat::Payments.new(user: @user, family: @family).record!(account: checking, amount: 500, date: @zakat_date - 60)
+      { wife: wife, joint: joint, islamic: islamic, house: house, car: car, watch: watch, brokerage: brokerage, shares: shares, car_loan: car_loan }
+    end
+
     def settings(**overrides)
       stub({ enabled?: true, madhhab: "hanafi", nisab_basis: "gold_85g", zakat_date: @zakat_date }.merge(overrides))
     end

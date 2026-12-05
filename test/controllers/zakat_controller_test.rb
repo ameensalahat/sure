@@ -1,6 +1,8 @@
 require "test_helper"
 
 class ZakatControllerTest < ActionDispatch::IntegrationTest
+  include BalanceTestHelper
+
   setup do
     sign_in @user = users(:family_admin)
     @user.update!(preferences: (@user.preferences || {}).merge("preview_features_enabled" => true))
@@ -39,17 +41,50 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
     assert_select "form[action=?]", zakat_payments_path
   end
 
-  test "lists pending questions at the top with the answer form" do
-    question = Zakat::Question.new(key: :hold_to_sell, account: @account, security: nil, answer: nil,
-      options: %w[yes no].map { |value| { value: value, label_key: "zakat.answers.questions.hold_to_sell.options.#{value}" } })
-    stub_result(status: :due, zakat_date: Date.new(2026, 6, 1), pending_questions: [ question ])
+  test "the review comes first on every visit, prefilled; the page follows once it is confirmed" do
+    house = @user.family.accounts.create!(name: "House", accountable: Property.new, balance: 1, currency: "USD", owner: @user)
+    answered = review_question(house, answer: "no")
+    suggested = review_question(@account, answer: nil, suggested: "no")
+    stub_result(status: :due, zakat_date: Date.new(2026, 6, 1), pending_questions: [ suggested ], review: [ answered, suggested ])
 
     get zakat_url
 
-    assert_includes response.body, I18n.t("zakat.show.pending_questions", count: 1)
+    assert_response :success
     assert_select "form[action=?]", zakat_answers_path do
-      assert_select "input[name=?][value=?]", "zakat_answer[question_key]", "hold_to_sell"
+      assert_select "select[name=?] option[selected][value=no]", "zakat_review[answers][hold_to_sell][#{house.id}]"
+      assert_select "select[name=?] option[selected][value=no]", "zakat_review[answers][hold_to_sell][#{@account.id}]"
     end
+    assert_select "h2", text: I18n.t("zakat.show.summary"), count: 0
+
+    @user.update!(preferences: @user.preferences.merge("zakat" => { "enabled" => true }))
+    Zakat::Questions.any_instance.stubs(:save!).returns(true)
+    patch zakat_answers_url, params: { zakat_review: { answers: { hold_to_sell: { house.id => "no", @account.id => "no" } } } }
+    get zakat_url
+
+    assert_select "h2", text: I18n.t("zakat.show.summary")
+    assert_select "form[action=?]", zakat_answers_path
+    assert_includes response.body, I18n.t("zakat.show.pending_questions", count: 1)
+  end
+
+  test "continuing the review without changes keeps the saved answers" do
+    zakat_date = Date.current
+    @user.update!(preferences: @user.preferences.merge("zakat" => { "enabled" => true }))
+    Zakat::Settings.new(@user).update!(zakat_date: zakat_date)
+    house = @user.family.accounts.create!(name: "House", accountable: Property.new, balance: 1, currency: "USD", owner: @user)
+    create_balance(account: house, date: zakat_date, balance: 1)
+    Zakat::Settings.new(@user).answer!(:hold_to_sell, account: house, value: "no")
+    stub_result(status: :due, zakat_date: zakat_date)
+    Zakat::Questions.any_instance.unstub(:review)
+
+    get zakat_url
+    assert_select "select[name=?] option[selected][value=no]", "zakat_review[answers][hold_to_sell][#{house.id}]"
+
+    patch zakat_answers_url, params: { zakat_review: { answers: { hold_to_sell: { house.id => "no" } } } }
+    assert_redirected_to zakat_path
+    assert_equal "no", Zakat::Settings.new(@user.reload).answer_for(:hold_to_sell, account: house)
+
+    get zakat_url
+    assert_select "h2", text: I18n.t("zakat.show.summary")
   end
 
   test "shows the result under the other nisab basis" do
@@ -123,9 +158,40 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", zakat_path, count: 0
   end
 
+  test "an owner who has not set the shares sees the shares form and no totals" do
+    stub_result(status: :needs_ownership, madhhab: "hanafi", zakat_date: Date.new(2026, 6, 1), ownership_needed: [ @account ])
+
+    get zakat_url
+
+    assert_response :success
+    assert_includes response.body, I18n.t("zakat.show.statuses.needs_ownership")
+    assert_select "form[action=?]", zakat_ownership_path(@account) do
+      assert_select "input[name=?]", "zakat_ownership[members][#{users(:family_member).id}]"
+      assert_select "button[name=all_mine]"
+    end
+    assert_select "h2", text: I18n.t("zakat.show.totals"), count: 0
+  end
+
+  test "a member waiting for the owner sees who they wait for and no totals" do
+    theirs = @user.family.accounts.create!(name: "Their savings", accountable: Depository.new, balance: 1, currency: "USD", owner: users(:family_member))
+    stub_result(status: :waiting_for_owner, madhhab: "hanafi", zakat_date: Date.new(2026, 6, 1), waiting_on: [ theirs ])
+
+    get zakat_url
+
+    assert_response :success
+    assert_includes response.body, I18n.t("zakat.show.waiting_for_owner", owner: users(:family_member).display_name, account: "Their savings")
+    assert_select "h2", text: I18n.t("zakat.show.totals"), count: 0
+  end
+
   private
-    def stub_result(**attrs)
-      defaults = Zakat::Result.members.index_with { nil }.merge(lines: [], pending_questions: [])
+    def review_question(account, answer:, suggested: nil)
+      Zakat::Question.new(key: :hold_to_sell, account: account, security: nil, answer: answer, suggested: suggested,
+        options: %w[yes no].map { |value| { value: value, label_key: "zakat.answers.questions.hold_to_sell.options.#{value}" } })
+    end
+
+    def stub_result(review: [], **attrs)
+      defaults = Zakat::Result.members.index_with { nil }.merge(lines: [], pending_questions: [], ownership_needed: [], waiting_on: [])
       Zakat::Calculator.any_instance.stubs(:result).returns(Zakat::Result.new(**defaults.merge(attrs)))
+      Zakat::Questions.any_instance.stubs(:review).returns(review)
     end
 end

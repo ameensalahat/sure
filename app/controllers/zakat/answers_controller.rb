@@ -6,6 +6,7 @@ class Zakat::AnswersController < ApplicationController
   # Saves the whole review (or a single question) in one call.
   def update
     questions.save!(review_params.fetch(:answers, {}).to_h)
+    session[:zakat_reviewed] = true # the zakat page shows the rest for this visit
 
     redirect_to zakat_path, notice: t(".success")
   rescue ArgumentError

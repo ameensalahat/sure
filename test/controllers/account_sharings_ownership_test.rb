@@ -35,6 +35,17 @@ class AccountSharingsOwnershipTest < ActionDispatch::IntegrationTest
     assert_equal 60, @account.ownership.percent_for(@owner)
   end
 
+  test "saving a share on the sharing page also confirms the split for zakat" do
+    enable_preview
+    assert Zakat::Ownership.new(user: @owner, family: @owner.family).needs_split?(@account)
+
+    patch account_sharing_url(@account), params: { sharing: { members: { "0" => member_params(percent: "40") } } }
+
+    marker = @owner.reload.preferences.dig(Zakat::Ownership::MARKER_KEY, @account.id)
+    assert_equal [ @member.id ], marker["member_ids"]
+    assert_not Zakat::Ownership.new(user: @owner, family: @owner.family).needs_split?(@account.reload)
+  end
+
   test "a total above 100 saves nothing" do
     enable_preview
 
