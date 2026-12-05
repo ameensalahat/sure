@@ -183,6 +183,26 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
     assert_select "h2", text: I18n.t("zakat.show.totals"), count: 0
   end
 
+  test "shows the next zakat date, the estimate for it and the link to previous years" do
+    upcoming = Zakat::Result.new(status: :due, zakat_date: Date.new(2027, 5, 21), estimate: true, early_payment: true,
+      zakat_due: Money.new(300, "USD"), remaining: Money.new(300, "USD"))
+    stub_result(status: :due, zakat_date: Date.new(2026, 6, 1), next_due_date: Date.new(2027, 5, 21), upcoming: upcoming)
+
+    get zakat_url
+
+    assert_includes response.body, I18n.t("zakat.show.upcoming", date: Date.new(2027, 5, 21))
+    assert_includes response.body, ERB::Util.html_escape(I18n.t("zakat.show.estimate_early", date: Date.new(2027, 5, 21)))
+    assert_select "a[href=?]", zakat_past_years_path
+  end
+
+  test "a zakat date still ahead is marked as an estimate" do
+    stub_result(status: :due, zakat_date: Date.new(2027, 5, 21), estimate: true, early_payment: true)
+
+    get zakat_url
+
+    assert_includes response.body, ERB::Util.html_escape(I18n.t("zakat.show.estimate_early", date: Date.new(2027, 5, 21)))
+  end
+
   private
     def review_question(account, answer:, suggested: nil)
       Zakat::Question.new(key: :hold_to_sell, account: account, security: nil, answer: answer, suggested: suggested,

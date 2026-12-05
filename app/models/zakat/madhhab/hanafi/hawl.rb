@@ -19,7 +19,10 @@
 class Zakat::Madhhab::Hanafi::Hawl
   attr_reader :accounts, :currency, :zakat_date
 
-  def initialize(accounts:, currency:, zakat_date:, nisab_on:, percents: {}, valuation: nil, interest_on: nil, interest_accounts: [])
+  # prices_until: the last day with prices (today, for an estimate of a
+  # future zakat date); later days are converted at that day's rates.
+  def initialize(accounts:, currency:, zakat_date:, nisab_on:, percents: {}, valuation: nil, interest_on: nil, interest_accounts: [], prices_until: nil)
+    @prices_until = prices_until
     @accounts = accounts
     @valuation = valuation
     @currency = currency
@@ -152,7 +155,7 @@ class Zakat::Madhhab::Hanafi::Hawl
     def convert(amount, from_currency, day)
       return Money.new(amount, currency) if from_currency == currency
 
-      rate = rate_on(from_currency, day)
+      rate = rate_on(from_currency, [ day, @prices_until ].compact.min)
       rate && Money.new(amount * rate, currency)
     end
 

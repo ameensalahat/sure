@@ -1,6 +1,22 @@
 ---
 en:
   zakat:
+    past_years:
+      show:
+        title: Zakat for previous years
+        explanation: Each year starts on the day your wealth reached nisab and ends one lunar year later. Each year is worked out with the values on its own zakat date. Unpaid zakat of one year is not deducted from the next.
+        years: How many years did you not pay?
+        calculate: Calculate
+        none: No completed zakat year was found in your balance history.
+        start_date: Hawl start
+        zakat_date: Zakat date
+        status: Status
+        net: Net wealth
+        zakat_due: Zakat due
+        already_paid: Paid in that year
+        remaining: Still owed
+        total_remaining: Total still owed
+        back: Back to zakat
     nav: Zakat
     shared:
       none: "—"
@@ -18,6 +34,11 @@ en:
       madhhab: Madhhab
       start_date: Hawl start
       zakat_date: Zakat date
+      next_due_date: Next zakat date
+      estimate: "Estimate: %{date} is still ahead, so this uses today's values and prices. It is recalculated on the day."
+      estimate_early: "Estimate: %{date} is still ahead, so this uses today's values and prices. You may pay early; payments you record now count toward this year."
+      upcoming: "Next year, due %{date}"
+      past_years: Calculate zakat for previous years
       gross_assets: Gross assets on the zakat date
       statuses:
         due: Zakat is due
