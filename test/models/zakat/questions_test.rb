@@ -134,6 +134,15 @@ class Zakat::QuestionsTest < ActiveSupport::TestCase
     assert_nil Zakat::Settings.new(@user.reload).answer_for(:hold_to_sell, account: @house)
   end
 
+  test "after the first year the review asks about accounts as of the current due date" do
+    first_date = @zakat_date - Zakat::Config.lunar_year_days
+    @settings.update!(zakat_date: first_date)
+    newer = @family.accounts.create!(name: "Newer box", accountable: OtherAsset.new, balance: 100, currency: "USD", owner: @user)
+    newer.balances.create!(date: first_date + 30, balance: 100, cash_balance: 0, currency: "USD")
+
+    assert_includes registry(newer).review.map(&:account), newer
+  end
+
   test "answering the kind writes the account's subtype when the user may edit it" do
     registry(@other).save!("other_asset_kind" => { @other.id => "trade_goods" })
 

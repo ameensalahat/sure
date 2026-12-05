@@ -102,8 +102,11 @@ module Zakat
         @settings ||= Zakat::Settings.new(user)
       end
 
+      # The same date Zakat::Calculator values the accounts on: the current due date, not the
+      # first one in the settings, so the review asks about the accounts the result counts.
       def valuation
-        @valuation ||= Zakat::Valuation.new(as_of: settings.zakat_date || Date.current, accounts: accounts)
+        due_date = Zakat::DueDates.new(anchor: settings.zakat_date).current
+        @valuation ||= Zakat::Valuation.new(as_of: due_date || Date.current, accounts: accounts)
       end
 
       def rule_set
