@@ -9,6 +9,7 @@ en:
       edit_settings: Zakat settings
       missing_prices: Your exchange rate provider does not supply gold/silver prices
       summary: Summary
+      review: Review your answers
       pending_questions:
         one: 1 question changes your zakat
         other: "%{count} questions change your zakat"

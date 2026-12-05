@@ -13,12 +13,13 @@
     <%= render DS::Alert.new(message: t(".missing_prices"), variant: :warning) %>
   <% end %>
 
-  <% if @result.pending_questions.any? %>
+  <% if @review_questions.any? %>
     <section class="space-y-4 max-w-md">
-      <h2 class="font-medium"><%= t(".pending_questions", count: @result.pending_questions.size) %></h2>
-      <% @result.pending_questions.each do |question| %>
-        <%= render "zakat/answers/form", question: question %>
+      <h2 class="font-medium"><%= t(".review") %></h2>
+      <% if @result.pending_questions.any? %>
+        <p class="text-sm text-secondary"><%= t(".pending_questions", count: @result.pending_questions.size) %></p>
       <% end %>
+      <%= render "zakat/answers/review_form", questions: @review_questions %>
     </section>
   <% end %>
 
