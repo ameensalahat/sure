@@ -1,35 +1,10 @@
 <%= content_for :page_title, t(".title") %>
 
-<div class="space-y-6 text-primary">
-  <div class="flex items-center justify-between gap-4">
-    <div class="flex items-center gap-2">
-      <h1 class="text-xl font-medium"><%= t(".title") %></h1>
-      <%= render DS::Pill.new(label: t("shared.preview"), size: :md) %>
-    </div>
-    <%= render DS::Link.new(text: t(".edit_settings"), href: edit_zakat_settings_path, variant: :secondary) %>
-  </div>
+<div class="space-y-4 text-primary" data-controller="zakat-page">
+  <%= render "zakat/header", result: @result %>
 
   <% if @result.status == :missing_prices && @result.reason == :missing_prices %>
     <%= render DS::Alert.new(message: t(".missing_prices"), variant: :warning) %>
-  <% end %>
-
-  <% if @review_questions.any? %>
-    <section class="space-y-4 max-w-md">
-      <h2 class="font-medium"><%= t(".review") %></h2>
-      <% if @result.pending_questions.any? %>
-        <p class="text-sm text-secondary"><%= t(".pending_questions", count: @result.pending_questions.size) %></p>
-      <% end %>
-      <%= render "zakat/answers/review_form", questions: @review_questions %>
-    </section>
-  <% end %>
-
-  <% if @result.ownership_needed.any? %>
-    <section class="space-y-4 max-w-md">
-      <h2 class="font-medium"><%= t(".statuses.needs_ownership") %></h2>
-      <% @result.ownership_needed.each do |account| %>
-        <%= render "zakat/ownerships/form", account: account %>
-      <% end %>
-    </section>
   <% end %>
 
   <% @result.waiting_on.each do |account| %>
@@ -40,163 +15,36 @@
     <%= render DS::Alert.new(message: t(@result.early_payment ? ".estimate_early" : ".estimate", date: @result.zakat_date), variant: :info) %>
   <% end %>
 
-  <section class="space-y-2">
-    <h2 class="font-medium"><%= t(".summary") %></h2>
-    <table class="w-full text-sm">
-      <tbody>
-        <tr><th class="text-left text-secondary font-normal py-1"><%= t(".status") %></th><td><%= t(".statuses.#{@result.status}") %></td></tr>
-        <tr><th class="text-left text-secondary font-normal py-1"><%= t(".reason") %></th><td><%= @result.reason ? t(".reasons.#{@result.reason}", default: @result.reason.to_s) : t("zakat.shared.none") %></td></tr>
-        <tr><th class="text-left text-secondary font-normal py-1"><%= t(".madhhab") %></th><td><%= zakat_value(@result.madhhab) %></td></tr>
-        <tr><th class="text-left text-secondary font-normal py-1"><%= t(".start_date") %></th><td><%= zakat_value(@result.start_date) %></td></tr>
-        <tr><th class="text-left text-secondary font-normal py-1"><%= t(".zakat_date") %></th><td><%= zakat_value(@result.zakat_date) %></td></tr>
-        <tr><th class="text-left text-secondary font-normal py-1"><%= t(".next_due_date") %></th><td><%= zakat_value(@result.next_due_date) %></td></tr>
-        <tr><th class="text-left text-secondary font-normal py-1"><%= t(".gross_assets") %></th><td><%= zakat_money(@result.gross_assets) %></td></tr>
-      </tbody>
-    </table>
-  </section>
-
-  <% if @result.nisab_detail %>
-    <section class="space-y-2">
-      <h2 class="font-medium"><%= t(".nisab") %></h2>
-      <table class="w-full text-sm">
-        <tbody>
-          <tr><th class="text-left text-secondary font-normal py-1"><%= t(".nisab_basis") %></th><td><%= t(".bases.#{@result.nisab_detail[:basis]}", default: @result.nisab_detail[:basis].to_s) %></td></tr>
-          <tr><th class="text-left text-secondary font-normal py-1"><%= t(".gold_per_gram") %></th><td><%= zakat_money(@result.nisab_detail[:gold_per_gram]) %></td></tr>
-          <tr><th class="text-left text-secondary font-normal py-1"><%= t(".silver_per_gram") %></th><td><%= zakat_money(@result.nisab_detail[:silver_per_gram]) %></td></tr>
-          <tr><th class="text-left text-secondary font-normal py-1"><%= t(".nisab_threshold") %></th><td><%= zakat_money(@result.nisab) %></td></tr>
-          <tr><th class="text-left text-secondary font-normal py-1"><%= t(".price_source") %></th><td><%= @result.nisab_detail[:source] %></td></tr>
-        </tbody>
-      </table>
-    </section>
-  <% end %>
-
-  <% if (alternative = @result.alternative) %>
-    <section class="space-y-2">
-      <h2 class="font-medium"><%= t(".alternative", basis: t(".bases.#{alternative.nisab_detail[:basis]}")) %></h2>
-      <table class="w-full text-sm">
-        <tbody>
-          <tr><th class="text-left text-secondary font-normal py-1"><%= t(".status") %></th><td><%= t(".statuses.#{alternative.status}") %></td></tr>
-          <tr><th class="text-left text-secondary font-normal py-1"><%= t(".reason") %></th><td><%= alternative.reason ? t(".reasons.#{alternative.reason}", default: alternative.reason.to_s) : t("zakat.shared.none") %></td></tr>
-          <tr><th class="text-left text-secondary font-normal py-1"><%= t(".nisab_threshold") %></th><td><%= zakat_money(alternative.nisab) %></td></tr>
-          <tr><th class="text-left text-secondary font-normal py-1"><%= t(".zakat_due") %></th><td><%= zakat_money(alternative.zakat_due) %></td></tr>
-          <tr><th class="text-left text-secondary font-normal py-1"><%= t(".remaining") %></th><td><%= zakat_money(alternative.remaining) %></td></tr>
-        </tbody>
-      </table>
-    </section>
-  <% end %>
-
-  <% if @result.lines.any? %>
-    <section class="space-y-2">
-      <h2 class="font-medium"><%= t(".lines") %></h2>
-      <table class="w-full text-sm">
-        <thead class="text-secondary">
-          <tr>
-            <th class="text-left font-normal py-1"><%= t(".columns.account") %></th>
-            <th class="text-left font-normal py-1"><%= t(".columns.security") %></th>
-            <th class="text-left font-normal py-1"><%= t(".columns.currency") %></th>
-            <th class="text-right font-normal py-1"><%= t(".columns.amount") %></th>
-            <th class="text-right font-normal py-1"><%= t(".columns.share") %></th>
-            <th class="text-right font-normal py-1"><%= t(".columns.converted") %></th>
-            <th class="text-left font-normal py-1 pl-4"><%= t(".columns.last_updated") %></th>
-            <th class="text-left font-normal py-1 pl-4"><%= t(".columns.treatment") %></th>
-            <th class="text-left font-normal py-1"><%= t(".columns.reason") %></th>
-            <th class="text-left font-normal py-1"><%= t(".columns.question") %></th>
-            <th class="text-left font-normal py-1"><%= t(".columns.evidence") %></th>
-            <th class="text-left font-normal py-1"><%= t(".columns.explanation") %></th>
-          </tr>
-        </thead>
-        <tbody>
-          <% @result.lines.each do |row| %>
-            <tr class="border-t border-primary">
-              <td class="py-1"><%= row.line.label.presence || row.line.account.name %></td>
-              <td class="py-1"><%= zakat_value(row.line.try(:security)&.name) %></td>
-              <td class="py-1"><%= row.line.amount&.currency&.iso_code || row.line.account.currency %></td>
-              <td class="py-1 text-right tabular-nums"><%= zakat_money(row.line.amount) %></td>
-              <td class="py-1 text-right tabular-nums"><%= number_to_percentage(row.percent, strip_insignificant_zeros: true) %></td>
-              <td class="py-1 text-right tabular-nums"><%= zakat_money(row.converted_amount) %></td>
-              <td class="py-1 pl-4"><%= zakat_value(row.value_date) %><% if row.stale_value %> <span class="text-warning"><%= t(".stale_value") %></span><% end %></td>
-              <td class="py-1 pl-4"><%= t(".treatments.#{row.line.treatment}", default: row.line.treatment.to_s) %></td>
-              <td class="py-1"><%= zakat_value(row.line.reason) %></td>
-              <td class="py-1"><%= zakat_value(row.line.question_key) %></td>
-              <td class="py-1"><%= zakat_value(row.line.evidence) %></td>
-              <td class="py-1"><%= Zakat::Explanation.new(row) %></td>
-            </tr>
-          <% end %>
-        </tbody>
-      </table>
-    </section>
-
-    <% unless @figures_hidden %>
-      <section class="space-y-2">
-        <h2 class="font-medium"><%= t(".totals") %></h2>
-        <table class="w-full text-sm">
-          <tbody>
-            <tr><th class="text-left text-secondary font-normal py-1"><%= t(".zakatable_total") %></th><td><%= zakat_money(@result.zakatable_total) %></td></tr>
-            <tr><th class="text-left text-secondary font-normal py-1"><%= t(".add_back") %></th><td><%= zakat_money(@result.add_back) %></td></tr>
-            <tr><th class="text-left text-secondary font-normal py-1"><%= t(".deductible_total") %></th><td><%= zakat_money(@result.deductible_total) %></td></tr>
-            <tr><th class="text-left text-secondary font-normal py-1"><%= t(".net") %></th><td><%= zakat_money(@result.net) %></td></tr>
-            <tr><th class="text-left text-secondary font-normal py-1"><%= t(".zakat_due") %></th><td><%= zakat_money(@result.zakat_due) %></td></tr>
-            <tr><th class="text-left text-secondary font-normal py-1"><%= t(".already_paid") %></th><td><%= zakat_money(@result.already_paid) %></td></tr>
-            <tr><th class="text-left text-secondary font-normal py-1"><%= t(".remaining") %></th><td><%= zakat_money(@result.remaining) %></td></tr>
-            <tr><th class="text-left text-secondary font-normal py-1"><%= t(".purify_total") %></th><td><%= zakat_money(@result.purify_total) %></td></tr>
-          </tbody>
-        </table>
-      </section>
+  <% if @result.ownership_needed.any? %>
+    <%= render DS::Card.new(class: "gap-4") do %>
+      <div class="space-y-1">
+        <%= zakat_status_pill(@result) %>
+        <h2 class="text-lg font-medium pt-2"><%= t(".statuses.needs_ownership") %></h2>
+      </div>
+      <div class="space-y-6 max-w-md">
+        <% @result.ownership_needed.each do |account| %>
+          <%= render "zakat/ownerships/form", account: account %>
+        <% end %>
+      </div>
     <% end %>
   <% end %>
 
-  <% if @result.hawl_detail %>
-    <section class="space-y-2">
-      <h2 class="font-medium"><%= t(".hawl") %></h2>
-      <table class="w-full text-sm">
-        <tbody>
-          <tr><th class="text-left text-secondary font-normal py-1"><%= t(".net_at_start") %></th><td><%= zakat_money(@result.hawl_detail[:net_at_start]) %></td></tr>
-          <tr><th class="text-left text-secondary font-normal py-1"><%= t(".nisab_at_start") %></th><td><%= zakat_money(@result.hawl_detail[:nisab_at_start]) %></td></tr>
-          <tr><th class="text-left text-secondary font-normal py-1"><%= t(".net_at_end") %></th><td><%= zakat_money(@result.hawl_detail[:net_at_end]) %></td></tr>
-          <tr><th class="text-left text-secondary font-normal py-1"><%= t(".nisab_at_end") %></th><td><%= zakat_money(@result.hawl_detail[:nisab_at_end]) %></td></tr>
-          <tr><th class="text-left text-secondary font-normal py-1"><%= t(".reached_zero_on") %></th><td><%= zakat_value(@result.hawl_detail[:reached_zero_on]) %></td></tr>
-        </tbody>
-      </table>
-    </section>
-  <% end %>
+  <%= render "zakat/result", result: @result, figures_hidden: @figures_hidden, payment_accounts: @payment_accounts %>
+  <%= render "zakat/calculation", result: @result, figures_hidden: @figures_hidden, review_questions: @review_questions %>
 
   <% if @purify_rows.any? %>
-    <section class="space-y-4 max-w-md">
-      <h2 class="font-medium"><%= t(".purify_interest") %></h2>
-      <% @purify_rows.each do |row| %>
-        <%= render "zakat/purifications/form", accounts: @payment_accounts, account: row.line.account, amount: row.line.amount.amount.to_s("F") %>
-      <% end %>
-    </section>
+    <%= render DS::Card.new(class: "gap-4") do %>
+      <h2 class="text-sm font-medium"><%= t(".purify_interest") %></h2>
+      <div class="grid gap-6 md:grid-cols-2">
+        <% @purify_rows.each do |row| %>
+          <%= render "zakat/purifications/form", accounts: @payment_accounts, account: row.line.account, amount: row.line.amount.amount.to_s("F") %>
+        <% end %>
+      </div>
+    <% end %>
   <% end %>
 
-  <% if (upcoming = @result.upcoming) %>
-    <section class="space-y-2">
-      <h2 class="font-medium"><%= t(".upcoming", date: upcoming.zakat_date) %></h2>
-      <p class="text-sm text-secondary"><%= t(upcoming.early_payment ? ".estimate_early" : ".estimate", date: upcoming.zakat_date) %></p>
-      <table class="w-full text-sm">
-        <tbody>
-          <tr><th class="text-left text-secondary font-normal py-1"><%= t(".status") %></th><td><%= t(".statuses.#{upcoming.status}") %></td></tr>
-          <tr><th class="text-left text-secondary font-normal py-1"><%= t(".start_date") %></th><td><%= zakat_value(upcoming.start_date) %></td></tr>
-          <tr><th class="text-left text-secondary font-normal py-1"><%= t(".net") %></th><td><%= zakat_money(upcoming.net) %></td></tr>
-          <tr><th class="text-left text-secondary font-normal py-1"><%= t(".zakat_due") %></th><td><%= zakat_money(upcoming.zakat_due) %></td></tr>
-          <tr><th class="text-left text-secondary font-normal py-1"><%= t(".already_paid") %></th><td><%= zakat_money(upcoming.already_paid) %></td></tr>
-          <tr><th class="text-left text-secondary font-normal py-1"><%= t(".remaining") %></th><td><%= zakat_money(upcoming.remaining) %></td></tr>
-        </tbody>
-      </table>
-    </section>
-  <% end %>
+  <%= render "zakat/hawl", result: @result if @result.hawl_detail %>
+  <%= render "zakat/upcoming", upcoming: @result.upcoming if @result.upcoming %>
 
-  <%= link_to t(".past_years"), zakat_past_years_path, class: "text-sm text-secondary underline" %>
-
-  <% if @result.status != :disabled && @payment_accounts.any? %>
-    <section class="space-y-2 max-w-md">
-      <h2 class="font-medium"><%= t(".record_payment") %></h2>
-      <%= styled_form_with url: zakat_payments_path, scope: :zakat_payment, class: "space-y-3" do |form| %>
-        <%= form.collection_select :account_id, @payment_accounts, :id, :name, { label: t(".payment_account") } %>
-        <%= form.number_field :amount, label: t(".payment_amount"), step: "any", min: 0, required: true %>
-        <%= form.date_field :date, label: t(".payment_date"), value: Date.current, required: true %>
-        <%= form.submit t(".save_payment") %>
-      <% end %>
-    </section>
-  <% end %>
+  <%= render "zakat/payment_dialog", payment_accounts: @payment_accounts, remaining: @result.remaining if @result.status != :disabled && @payment_accounts.any? %>
 </div>

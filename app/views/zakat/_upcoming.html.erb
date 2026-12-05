@@ -1,0 +1,21 @@
+<%# locals: (upcoming:) %>
+<%= render DS::Card.new(class: "gap-4") do %>
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div>
+      <h2 class="text-sm font-medium"><%= t("zakat.show.upcoming", date: upcoming.zakat_date) %></h2>
+      <p class="mt-0.5 max-w-2xl text-xs text-secondary"><%= t(upcoming.early_payment ? "zakat.show.estimate_early" : "zakat.show.estimate", date: upcoming.zakat_date) %></p>
+    </div>
+    <%= zakat_status_pill(upcoming) %>
+  </div>
+  <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+    <% [ [ :net, upcoming.net ], [ :zakat_due, upcoming.zakat_due ], [ :already_paid, upcoming.already_paid ], [ :remaining, upcoming.remaining ] ].each do |key, money| %>
+      <div class="rounded-lg border border-tertiary px-4 py-3">
+        <p class="text-xs text-secondary"><%= t("zakat.show.#{key}") %></p>
+        <p class="mt-1 text-lg font-medium tabular-nums privacy-sensitive"><%= zakat_money(money) %></p>
+      </div>
+    <% end %>
+  </div>
+  <% if upcoming.start_date %>
+    <p class="text-xs text-secondary"><%= t("zakat.show.start_date") %>: <%= l(upcoming.start_date, format: :long) %></p>
+  <% end %>
+<% end %>

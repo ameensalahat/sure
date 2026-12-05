@@ -1,0 +1,13 @@
+<%# locals: (payment_accounts:, remaining:) %>
+<%= render DS::Dialog.new(id: "zakat-payment-dialog", auto_open: false, disable_frame: true, width: "md") do |dialog| %>
+  <% dialog.with_header(title: t("zakat.show.record_payment"), subtitle: remaining&.positive? ? t("zakat.show.payment_remaining", amount: remaining.format) : nil) %>
+  <% dialog.with_body do %>
+    <%= styled_form_with url: zakat_payments_path, scope: :zakat_payment, class: "space-y-3" do |form| %>
+      <%= form.collection_select :account_id, payment_accounts, :id, :name, { label: t("zakat.show.payment_account") } %>
+      <%= form.number_field :amount, label: t("zakat.show.payment_amount"), value: remaining&.positive? ? remaining.amount.to_s("F") : nil, step: "any", min: 0, required: true %>
+      <%= form.date_field :date, label: t("zakat.show.payment_date"), value: Date.current, required: true %>
+      <p class="text-xs text-secondary"><%= t("zakat.show.payment_note") %></p>
+      <%= form.submit t("zakat.show.save_payment") %>
+    <% end %>
+  <% end %>
+<% end %>
