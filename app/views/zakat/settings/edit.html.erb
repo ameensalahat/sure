@@ -15,7 +15,8 @@
           { label: t(".madhhab"), selected: @settings.madhhab } %>
     <%= form.select :nisab_basis, Zakat::Nisab::BASES.map { |basis| [ t("zakat.show.bases.#{basis}"), basis ] },
           { label: t(".nisab_basis"), selected: @settings.nisab_basis, include_blank: t(".choose") } %>
-    <%= form.date_field :zakat_date, label: t(".zakat_date"), value: @settings.zakat_date %>
+    <%# With no saved date, the suggestion fills the field; nothing is stored until the user saves. %>
+    <%= form.date_field :zakat_date, label: t(".zakat_date"), value: @settings.zakat_date || @suggestion&.zakat_date %>
     <% if @suggestion %>
       <p class="text-xs text-secondary">
         <%= t(@suggestion.complete ? ".suggested_date" : ".suggested_date_running", date: l(@suggestion.zakat_date, format: :long), start: l(@suggestion.start_date, format: :long)) %>

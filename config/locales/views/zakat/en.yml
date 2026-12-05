@@ -246,8 +246,8 @@ en:
         nisab_basis: Nisab basis
         choose: Choose…
         zakat_date: Zakat date
-        suggested_date: "Suggested: %{date}. Your wealth first stayed at or above nisab for a full lunar year from %{start}."
-        suggested_date_running: "Suggested: %{date}. Your wealth reached nisab on %{start} and the lunar year is still running."
+        suggested_date: "Filled in from your balances: %{date}. Your wealth first stayed at or above nisab for a full lunar year from %{start}. Change it if you pay on another day, then save."
+        suggested_date_running: "Filled in from your balances: %{date}. Your wealth reached nisab on %{start} and the lunar year is still running. Change it if you pay on another day, then save."
         metals: Mark gold or silver held as other assets
         metal_options:
           none: Not gold or silver

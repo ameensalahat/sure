@@ -27,23 +27,34 @@ class Zakat::SettingsControllerTest < ActionDispatch::IntegrationTest
     assert_select "input[name*=price]", count: 0
   end
 
-  test "without a zakat date the form suggests the first one" do
+  test "without a zakat date the form fills in the suggested one, without saving it" do
     suggestion = Zakat::FirstZakatDate::Suggestion.new(start_date: Date.new(2025, 1, 1), zakat_date: Date.new(2025, 12, 21), complete: true)
     Zakat::FirstZakatDate.any_instance.stubs(:suggestion).returns(suggestion)
 
     get edit_zakat_settings_url
 
+    assert_select "input[name='zakat_settings[zakat_date]'][value='2025-12-21']"
     assert_includes response.body, I18n.t("zakat.settings.edit.suggested_date",
       date: I18n.l(Date.new(2025, 12, 21), format: :long), start: I18n.l(Date.new(2025, 1, 1), format: :long))
+    assert_nil Zakat::Settings.new(@user.reload).zakat_date
   end
 
-  test "with a zakat date there is no suggestion" do
+  test "without a zakat date or a suggestion the field stays empty" do
+    Zakat::FirstZakatDate.any_instance.stubs(:suggestion).returns(nil)
+
+    get edit_zakat_settings_url
+
+    assert_select "input[name='zakat_settings[zakat_date]']:not([value])"
+  end
+
+  test "with a zakat date there is no suggestion and the saved date is kept" do
     Zakat::Settings.new(@user).update!(zakat_date: Date.new(2026, 6, 1))
     Zakat::FirstZakatDate.any_instance.expects(:suggestion).never
 
     get edit_zakat_settings_url
 
     assert_response :success
+    assert_select "input[name='zakat_settings[zakat_date]'][value='2026-06-01']"
   end
 
   test "update saves the settings, keeping only owned accounts" do
