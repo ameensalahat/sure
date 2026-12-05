@@ -4,6 +4,10 @@ module Zakat
       def key = "hanafi"
       def classify(account, settings:, valuation:) = AccountRules.new(settings, valuation: valuation).classify(account)
       def questions(account, settings:, valuation:) = AccountRules.new(settings, valuation: valuation).questions(account)
+      # Not :metal_intent (gold and silver count whatever the intention) and
+      # not :repayment_expected (money owed is paid on when received either
+      # way, zakat-rulings.md).
+      def relevant_question_keys = %i[other_asset_kind hold_to_sell share_intent]
       def deduct_debts? = true            # zakat-rulings.md: Debt deduction, hanafi
       def allows_early_payment? = true    # zakat-rulings.md: Paying zakat early
       def hawl_checker = Hawl

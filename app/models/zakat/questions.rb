@@ -43,6 +43,18 @@ module Zakat
       all.reject(&:answered?)
     end
 
+    # Every question whose answer can change the result, answered or not,
+    # prefilled with the saved answer (or a suggestion). Built in zakat-r4.
+    def review
+      all.select { |question| rule_set.relevant_question_keys.include?(question.key) }
+    end
+
+    # Saves a whole review in one call:
+    # { "<question_key>" => { "<account_id>[:<security_id>]" => "<value>" } }.
+    def save!(answers)
+      raise NotImplementedError, "built in zakat-r4"
+    end
+
     private
       def settings
         @settings ||= Zakat::Settings.new(user)

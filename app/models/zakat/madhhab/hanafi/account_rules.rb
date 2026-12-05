@@ -55,9 +55,9 @@ module Zakat
             evidence: "Hard rule: no matching rule means needs_answer"
           },
           {
-            account_type: "Investment", subtypes: %w[gold],
+            account_type: "Investment", subtypes: %w[gold gold_etf gold_mf],
             lines: [ { treatment: :zakatable, amount: :balance } ],
-            evidence: "Account types: Investment gold"
+            evidence: "AAOIFI Standard 57: gold, gold ETFs and gold funds backed by real gold count as gold"
           },
           {
             account_type: "Investment", subtypes: LOCKED_PENSION_SUBTYPES,
@@ -100,12 +100,13 @@ module Zakat
           {
             account_type: "Investment",
             lines: [
-              { treatment: :zakatable, amount: :cash_balance, part: :cash },
+              { treatment: :zakatable, amount: :cash_less_interest, part: :cash },
+              { treatment: :purify, amount: :outstanding_interest, part: :interest, reason: :conventional_interest },
               { treatment: :zakatable, amount: :precious_metal_holdings, part: :precious_metal_holdings },
               { per_holding: true },
               { treatment: :needs_answer, amount: :remaining_holdings, part: :remaining_holdings, question_key: :holding_intent }
             ],
-            evidence: "Securities: cash and precious metal are zakatable; other holdings depend on intention"
+            evidence: "Securities: cash and precious metal are zakatable, interest received is purified (IIFA 10 (10/2)); other holdings depend on intention"
           },
           {
             account_type: "Crypto",
@@ -121,29 +122,14 @@ module Zakat
             lines: [ { treatment: :zakatable, amount: :balance, question_key: :metal_intent } ],
             evidence: "IslamQA 221758: Hanafi count all gold and silver, worn, saved or for sale"
           },
-          {
-            account_type: "OtherAsset", answers: { other_asset_kind: "receivable", repayment_expected: "yes" },
-            asks: %i[other_asset_kind repayment_expected],
-            lines: [ { treatment: :zakatable, amount: :balance, reason: :repayment_expected, question_key: :repayment_expected } ],
-            evidence: "IslamQA 125918; IIFA 1 (1/2); Dar al-Ifta 456: a debt you expect to be repaid is zakatable"
-          },
-          {
-            account_type: "OtherAsset", answers: { other_asset_kind: "cheque", repayment_expected: "yes" },
-            asks: %i[other_asset_kind repayment_expected],
-            lines: [ { treatment: :zakatable, amount: :balance, reason: :repayment_expected, question_key: :repayment_expected } ],
-            evidence: "A cheque received is treated as a debt owed to you (not separately verified); IslamQA 125918"
-          },
-          {
-            account_type: "OtherAsset", answers: { other_asset_kind: %w[receivable cheque], repayment_expected: "no" },
-            asks: %i[other_asset_kind repayment_expected],
-            lines: [ { treatment: :needs_answer, question_key: :uncollectible_debt } ],
-            evidence: "Items not calculated: money owed by someone who won't or can't repay (Hanafi sources conflict)"
-          },
+          # Hanafi: zakat on money owed to you is paid once it is received, for
+          # every past year, whether or not the debtor can pay now. The
+          # repayment answer is still asked and stored for other madhhabs.
           {
             account_type: "OtherAsset", answers: { other_asset_kind: %w[receivable cheque] },
             asks: %i[other_asset_kind repayment_expected],
-            lines: [ { treatment: :needs_answer, question_key: :repayment_expected } ],
-            evidence: "IslamQA 125918: depends on whether repayment is expected"
+            lines: [ { treatment: :exempt, amount: :balance, reason: :due_when_received, question_key: :repayment_expected } ],
+            evidence: "zakat-rulings.md, debt owed to the user (Hanafi): paid when received, for all past years; IIFA 1 (1/2); IslamOnline (zakat on debts)"
           },
           {
             account_type: "OtherAsset", answers: { other_asset_kind: "deposit" }, asks: %i[other_asset_kind],
@@ -246,6 +232,16 @@ module Zakat
         # answer about that holding. First match wins; a holding no rule
         # matches stays in the remaining-holdings line.
         HOLDING_RULES = [
+          {
+            sub_classes: %w[cash],
+            line: { treatment: :zakatable },
+            evidence: "zakat-rulings.md, Securities: cash holdings count at full value"
+          },
+          {
+            sub_classes: %w[bond loan],
+            line: { treatment: :zakatable },
+            evidence: "IIFA 62 (11/6); IIFA 10 (10/2): the capital is zakatable; interest received is purified with the account's cash"
+          },
           {
             sub_classes: SHARE_SUB_CLASSES, answers: { share_intent: "trading" }, asks: %i[share_intent],
             line: { treatment: :zakatable, reason: :trading, question_key: :share_intent },
@@ -417,12 +413,19 @@ module Zakat
             when :remaining_holdings then remaining_holdings(account)
             when :outstanding_interest then [ outstanding_interest(account), [] ]
             when :balance_less_interest then [ balance_less_interest(account), [] ]
+            when :cash_less_interest then [ cash_less_interest(account), [] ]
             end
           end
 
           def balance_less_interest(account)
             capital = valuation.balance(account) - outstanding_interest(account)
             capital.negative? ? Money.new(0, account.currency) : capital
+          end
+
+          # Interest paid into an investment account sits in its cash.
+          def cash_less_interest(account)
+            cash = valuation.cash_balance(account) - outstanding_interest(account)
+            cash.negative? ? Money.new(0, account.currency) : cash
           end
 
           # All interest received up to the zakat date and not yet given away.
