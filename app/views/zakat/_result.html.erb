@@ -1,0 +1,108 @@
+<%# locals: (result:, figures_hidden:, payment_accounts:) %>
+<% status_key = zakat_status_key(result) %>
+<% due = result.status == :due && !figures_hidden %>
+<%= render DS::Card.new do %>
+  <h2 class="sr-only"><%= t("zakat.show.summary") %></h2>
+  <div class="grid gap-6 lg:grid-cols-[1fr_280px] lg:gap-8">
+    <div>
+      <%= zakat_status_pill(result) %>
+
+      <% if due %>
+        <p class="mt-4 text-sm text-secondary"><%= t("zakat.show.remaining_to_pay") %></p>
+        <p class="text-4xl lg:text-5xl font-medium tracking-tight tabular-nums privacy-sensitive"><%= zakat_money(result.remaining) %></p>
+        <div class="mt-4 flex gap-8">
+          <div>
+            <p class="text-xs text-secondary"><%= t("zakat.show.zakat_due") %></p>
+            <p class="text-lg font-medium tabular-nums privacy-sensitive"><%= zakat_money(result.zakat_due) %></p>
+          </div>
+          <div>
+            <p class="text-xs text-secondary"><%= t("zakat.show.already_paid") %></p>
+            <p class="text-lg font-medium tabular-nums privacy-sensitive"><%= zakat_money(result.already_paid) %></p>
+          </div>
+        </div>
+        <% if result.zakat_due&.positive? %>
+          <% percent = zakat_paid_percent(result) %>
+          <div class="mt-3">
+            <div class="flex h-2 gap-0.5 overflow-hidden rounded-full" role="progressbar" aria-valuenow="<%= percent %>" aria-valuemin="0" aria-valuemax="100" aria-label="<%= t("zakat.show.paid_progress") %>">
+              <% if percent.positive? %>
+                <div class="h-full rounded-l-full bg-success" style="width: <%= percent %>%"></div>
+              <% end %>
+              <% if percent < 100 %>
+                <div class="h-full flex-1 rounded-r-full bg-container-inset"></div>
+              <% end %>
+            </div>
+            <p class="mt-1.5 flex items-center gap-1.5 text-xs text-secondary tabular-nums">
+              <% if status_key == :paid %>
+                <%= icon "circle-check", size: "sm", color: "success" %>
+                <%= t("zakat.show.paid_in_full") %>
+              <% else %>
+                <%= t("zakat.show.percent_paid", percent: percent) %>
+              <% end %>
+            </p>
+          </div>
+        <% end %>
+        <div class="mt-5 flex flex-wrap gap-2">
+          <% if status_key == :due && payment_accounts.any? %>
+            <%= render DS::Button.new(text: t("zakat.show.record_payment"), icon: "plus", type: "button",
+                  data: { action: "zakat-page#open", zakat_page_dialog_param: "zakat-payment-dialog" }) %>
+          <% end %>
+          <%= render DS::Link.new(text: t("zakat.show.view_calculation"), href: "#zakat-calculation", variant: :outline, icon: "list-tree") %>
+        </div>
+      <% else %>
+        <h3 class="mt-3 text-xl font-medium"><%= t("zakat.show.statuses.#{result.status}") %></h3>
+        <% if result.reason %>
+          <p class="mt-1 max-w-lg text-sm text-secondary"><%= t("zakat.show.reasons.#{result.reason}", default: result.reason.to_s) %></p>
+        <% end %>
+        <% unless figures_hidden || result.status == :missing_prices %>
+          <div class="mt-4 flex items-baseline gap-2">
+            <span class="text-4xl font-medium tracking-tight tabular-nums privacy-sensitive"><%= Money.new(0, result.net&.currency || Current.family.primary_currency_code).format %></span>
+            <span class="text-sm text-secondary"><%= t("zakat.show.due_now") %></span>
+          </div>
+        <% end %>
+        <div class="mt-5 flex flex-wrap gap-2">
+          <% if result.hawl_detail %>
+            <%= render DS::Link.new(text: t("zakat.show.view_hawl"), href: "#zakat-hawl", variant: :outline, icon: "hourglass") %>
+          <% end %>
+          <%= render DS::Link.new(text: t("zakat.show.view_calculation"), href: "#zakat-calculation", variant: :ghost, icon: "list-tree") %>
+        </div>
+      <% end %>
+    </div>
+
+    <div class="space-y-5 border-t border-tertiary pt-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
+      <dl class="space-y-1.5 text-xs">
+        <% [
+             [ "calendar-days", t("zakat.show.zakat_date"), result.zakat_date && l(result.zakat_date, format: :long) ],
+             [ "calendar-clock", t("zakat.show.next_due_date"), result.next_due_date && l(result.next_due_date, format: :long) ],
+             [ "book-open", t("zakat.show.madhhab"), result.madhhab && t("zakat.settings.edit.madhhabs.#{result.madhhab}", default: result.madhhab.to_s) ],
+             [ "scale", t("zakat.show.nisab_basis"), result.nisab_detail && t("zakat.show.bases.#{result.nisab_detail[:basis]}", default: result.nisab_detail[:basis].to_s) ]
+           ].each do |icon_name, label, value| %>
+          <div class="flex items-center justify-between gap-2">
+            <dt class="flex items-center gap-1.5 text-secondary"><%= icon icon_name, size: "xs" %><%= label %></dt>
+            <dd class="font-medium tabular-nums"><%= zakat_value(value) %></dd>
+          </div>
+        <% end %>
+      </dl>
+
+      <% if result.net && result.nisab && !figures_hidden %>
+        <% net = [ result.net.amount, 0 ].max %>
+        <% max = [ net, result.nisab.amount ].max * 1.1 %>
+        <% if max.positive? %>
+          <div class="space-y-2.5">
+            <% [ [ t("zakat.show.net_eligible"), result.net, net, "bg-inverse" ], [ t("zakat.show.nisab"), result.nisab, result.nisab.amount, "bg-subdued" ] ].each do |label, money, value, bar_class| %>
+              <div>
+                <div class="flex justify-between text-xs">
+                  <span class="text-secondary"><%= label %></span>
+                  <span class="font-medium tabular-nums privacy-sensitive"><%= zakat_money(money) %></span>
+                </div>
+                <div class="relative mt-1 h-2 rounded-full bg-container-inset">
+                  <div class="h-full rounded-full <%= bar_class %>" style="width: <%= (value / max * 100).round(2) %>%"></div>
+                  <div class="absolute -inset-y-1 w-px bg-inverse opacity-60" style="left: <%= (result.nisab.amount / max * 100).round(2) %>%"></div>
+                </div>
+              </div>
+            <% end %>
+          </div>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+<% end %>

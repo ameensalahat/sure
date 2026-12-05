@@ -20,8 +20,67 @@ en:
     nav: Zakat
     shared:
       none: "—"
+    flow:
+      gross: Gross assets
+      net: Net eligible wealth
+      debts: Eligible debts
+      add_back: Zakat paid, added back
+      outcomes:
+        zakatable: Zakatable assets
+        exempt: Not zakatable
+        purify: Interest to give away
+        needs_answer: Awaiting your answer
     show:
       title: Zakat
+      calculated_on: "Calculated for %{date} from the accounts you own"
+      remaining_to_pay: Remaining to pay
+      paid_progress: Paid toward zakat due
+      percent_paid: "%{percent}% paid"
+      paid_in_full: Paid in full for this year
+      view_calculation: View calculation
+      view_hawl: View hawl timeline
+      due_now: zakat due now
+      net_eligible: Net eligible wealth
+      calculation_title: How your zakat was calculated
+      calculation_hint: Hover over a path to trace it. Each account type flows into gross assets, then into what counts.
+      calculation_hint_lines: Every account and how it is treated.
+      rate_line: Net eligible wealth × rate
+      details: View calculation details
+      sources: Rule and price sources
+      your_answers: Your answers
+      review_hint: A few assets need your input before Sure can calculate your zakat. Check each answer and confirm.
+      review_lock: Your result appears once you confirm the answers. You can change them later under Your answers.
+      answered_count: "%{answered} of %{total} answered"
+      payment_remaining: "%{amount} remaining to pay"
+      payment_note: The payment is saved against this zakat year and taken off the remaining amount.
+      hawl_title: Nisab and hawl
+      hawl_length: "%{days}-day hawl"
+      hawl_start: Start of the hawl
+      hawl_end: End check
+      hawl_end_upcoming: End check, still ahead
+      today: Today
+      versus_nisab: "(nisab %{nisab})"
+      reached_zero_note: "Your zakatable wealth reached zero on %{date}, so the count started over."
+      hawl_rules:
+        start_check:
+          title: Start check
+          body: The count starts on the day your wealth first reaches nisab.
+        end_check:
+          title: "End check · day %{days}"
+          body: "After %{days} days your wealth is checked against nisab again."
+        reset_check:
+          title: Reset at zero
+          body: Reaching zero restarts the count. A dip below nisab that stays above zero does not.
+      pills:
+        review: Review needed
+        due: Due
+        paid: Paid in full
+        not_due: Not due
+        disabled: Turned off
+        missing_prices: Prices missing
+        missing_settings: Setup needed
+        needs_ownership: Shares needed
+        waiting_for_owner: Waiting
       edit_settings: Zakat settings
       missing_prices: Your exchange rate provider does not supply gold/silver prices
       summary: Summary

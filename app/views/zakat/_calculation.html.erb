@@ -1,0 +1,141 @@
+<%# locals: (result:, figures_hidden:, review_questions:) %>
+<% flow = Zakat::Flow.new(result).as_json unless figures_hidden %>
+<%= render DS::Card.new(id: "zakat-calculation", class: "gap-5 scroll-mt-4") do %>
+  <div>
+    <h2 class="text-lg font-medium"><%= t("zakat.show.calculation_title") %></h2>
+    <p class="mt-0.5 text-sm text-secondary"><%= t(flow ? "zakat.show.calculation_hint" : "zakat.show.calculation_hint_lines") %></p>
+  </div>
+
+  <% if flow %>
+    <div data-controller="sankey-chart"
+         data-sankey-chart-data-value="<%= flow.to_json %>"
+         data-sankey-chart-currency-symbol-value="<%= flow[:currency_symbol] %>"
+         class="h-[420px] w-full privacy-sensitive flex flex-col">
+      <div data-sankey-chart-target="chart" class="min-h-0 flex-1"></div>
+    </div>
+  <% end %>
+
+  <% if result.status == :due && !figures_hidden %>
+    <div class="grid grid-cols-2 items-center gap-2 2xl:grid-cols-[1fr_auto_1fr_auto_1fr_auto_1fr]">
+      <% [
+           [ t("zakat.show.rate_line"), "#{zakat_money(result.net)} × #{(Zakat::Config.rate * 100).to_s('F').sub(/\.0\z/, '')}%" ],
+           "=",
+           [ t("zakat.show.zakat_due"), zakat_money(result.zakat_due) ],
+           "−",
+           [ t("zakat.show.already_paid"), zakat_money(result.already_paid) ],
+           "=",
+           [ t("zakat.show.remaining_to_pay"), zakat_money(result.remaining), true ]
+         ].each do |cell| %>
+        <% if cell.is_a?(String) %>
+          <span class="hidden 2xl:block text-center text-subdued" aria-hidden="true"><%= cell %></span>
+        <% else %>
+          <div class="rounded-lg border border-tertiary px-4 py-3 <%= cell[2] ? "bg-container-inset" : "bg-container" %>">
+            <p class="text-xs text-secondary"><%= cell[0] %></p>
+            <p class="mt-1 text-lg font-medium tabular-nums privacy-sensitive"><%= cell[1] %></p>
+          </div>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+
+  <%= render DS::Disclosure.new(title: t("zakat.show.details"), open: flow.nil?) do %>
+    <div class="space-y-6 px-1 pt-2">
+      <% if result.lines.any? %>
+        <section class="space-y-2">
+          <h3 class="text-sm font-medium"><%= t("zakat.show.lines") %></h3>
+          <ul class="divide-y divide-subdued rounded-lg border border-tertiary bg-container">
+            <% result.lines.each do |row| %>
+              <li class="space-y-1.5 px-3 py-2.5 text-sm">
+                <div class="flex items-start justify-between gap-3">
+                  <div class="min-w-0">
+                    <p class="truncate font-medium"><%= row.line.label.presence || row.line.account.name %></p>
+                    <p class="text-xs text-secondary">
+                      <span class="privacy-sensitive"><%= zakat_money(row.line.amount) %></span>
+                      <% if row.percent && row.percent != 100 %> · <%= t("zakat.show.columns.share") %> <%= number_to_percentage(row.percent, strip_insignificant_zeros: true) %><% end %>
+                      <% if row.value_date %> · <%= t("zakat.show.columns.last_updated") %> <%= l(row.value_date, format: :long) %><% end %>
+                      <% if row.stale_value %> <span class="text-warning"><%= t("zakat.show.stale_value") %></span><% end %>
+                    </p>
+                  </div>
+                  <div class="flex shrink-0 flex-col items-end gap-1">
+                    <span class="font-medium tabular-nums privacy-sensitive"><%= zakat_money(row.converted_amount) %></span>
+                    <%= zakat_treatment_pill(row.line.treatment) %>
+                  </div>
+                </div>
+                <p class="text-xs text-secondary"><%= Zakat::Explanation.new(row) %></p>
+              </li>
+            <% end %>
+          </ul>
+        </section>
+      <% end %>
+
+      <% unless figures_hidden %>
+        <section class="space-y-2">
+          <h2 class="text-sm font-medium"><%= t("zakat.show.totals") %></h2>
+          <dl class="divide-y divide-subdued rounded-lg border border-tertiary bg-container text-sm">
+            <% [
+                 [ :gross_assets, result.gross_assets ], [ :zakatable_total, result.zakatable_total ], [ :add_back, result.add_back ],
+                 [ :deductible_total, result.deductible_total ], [ :net, result.net ], [ :zakat_due, result.zakat_due ],
+                 [ :already_paid, result.already_paid ], [ :remaining, result.remaining ], [ :purify_total, result.purify_total ]
+               ].each do |key, money| %>
+              <div class="flex justify-between gap-4 px-3 py-2">
+                <dt class="text-secondary"><%= t("zakat.show.#{key}") %></dt>
+                <dd class="tabular-nums privacy-sensitive"><%= zakat_money(money) %></dd>
+              </div>
+            <% end %>
+          </dl>
+        </section>
+      <% end %>
+
+      <% if result.nisab_detail %>
+        <section class="space-y-2">
+          <h3 class="text-sm font-medium"><%= t("zakat.show.sources") %></h3>
+          <dl class="divide-y divide-subdued rounded-lg border border-tertiary bg-container text-sm">
+            <% [
+                 [ t("zakat.show.nisab_basis"), t("zakat.show.bases.#{result.nisab_detail[:basis]}", default: result.nisab_detail[:basis].to_s) ],
+                 [ t("zakat.show.gold_per_gram"), zakat_money(result.nisab_detail[:gold_per_gram]) ],
+                 [ t("zakat.show.silver_per_gram"), zakat_money(result.nisab_detail[:silver_per_gram]) ],
+                 [ t("zakat.show.nisab_threshold"), zakat_money(result.nisab) ],
+                 [ t("zakat.show.price_source"), zakat_value(result.nisab_detail[:source]) ]
+               ].each do |label, value| %>
+              <div class="flex justify-between gap-4 px-3 py-2">
+                <dt class="text-secondary"><%= label %></dt>
+                <dd class="tabular-nums"><%= value %></dd>
+              </div>
+            <% end %>
+          </dl>
+        </section>
+      <% end %>
+
+      <% if (alternative = result.alternative) %>
+        <section class="space-y-2">
+          <h3 class="text-sm font-medium"><%= t("zakat.show.alternative", basis: t("zakat.show.bases.#{alternative.nisab_detail[:basis]}")) %></h3>
+          <dl class="divide-y divide-subdued rounded-lg border border-tertiary bg-container text-sm">
+            <% [
+                 [ t("zakat.show.status"), t("zakat.show.statuses.#{alternative.status}") ],
+                 [ t("zakat.show.reason"), alternative.reason ? t("zakat.show.reasons.#{alternative.reason}", default: alternative.reason.to_s) : t("zakat.shared.none") ],
+                 [ t("zakat.show.nisab_threshold"), zakat_money(alternative.nisab) ],
+                 [ t("zakat.show.zakat_due"), zakat_money(alternative.zakat_due) ],
+                 [ t("zakat.show.remaining"), zakat_money(alternative.remaining) ]
+               ].each do |label, value| %>
+              <div class="flex justify-between gap-4 px-3 py-2">
+                <dt class="text-secondary"><%= label %></dt>
+                <dd class="tabular-nums"><%= value %></dd>
+              </div>
+            <% end %>
+          </dl>
+        </section>
+      <% end %>
+    </div>
+  <% end %>
+
+  <% if review_questions.any? %>
+    <%= render DS::Disclosure.new(title: t("zakat.show.your_answers"), open: result.pending_questions.any?) do %>
+      <div class="space-y-3 px-1 pt-2 max-w-md">
+        <% if result.pending_questions.any? %>
+          <p class="text-sm text-warning"><%= t("zakat.show.pending_questions", count: result.pending_questions.size) %></p>
+        <% end %>
+        <%= render "zakat/answers/review_form", questions: review_questions %>
+      </div>
+    <% end %>
+  <% end %>
+<% end %>
