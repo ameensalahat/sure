@@ -224,6 +224,23 @@ The page also notes the parts the user must judge for themselves:
 
 See the "Crops" section of [zakat-rulings.md](../zakat/zakat-rulings.md).
 
+## Demo
+
+`bin/rails demo_data:zakat` sets up the zakat demo on the demo user from `config/demo.yml`
+(override with `DEMO_EMAIL`), after `bin/rails demo_data:default`. `Demo::ZakatGenerator` turns
+zakat on, sets religion to Islam, and makes the review ask one of each kind of question:
+
+| Question | Account |
+| --- | --- |
+| Pick the kind of an unclear Other Asset | Jewelry Collection |
+| "Other / not sure" with a description, then **Suggest type** | Money with Khaled |
+| Intention: held to sell? | Land plot |
+| Shares, after the review | Ally Online Checking, shared with the other family member |
+
+Running it again clears the answers and kinds chosen, so it can be run before each
+presentation. Log out and in again afterwards: the review shows once per session. The zakat
+page needs a gold price (XAU/USD) on the due date, and Suggest type needs `GEMINI_API_KEY`.
+
 ## Adding or changing a rule
 
 1. Add or update the row in `docs/zakat/zakat-rulings.md`, with its source and status.

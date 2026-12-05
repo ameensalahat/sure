@@ -11,6 +11,19 @@ namespace :demo_data do
     puts "Apple Wallet demo ready: #{item.accounts.count} linked accounts."
   end
 
+  desc "Set up the zakat demo on an existing demo user (DEMO_EMAIL, default from config/demo.yml)"
+  task zakat: :environment do
+    email = ENV.fetch("DEMO_EMAIL", Rails.application.config_for(:demo).fetch(:email))
+    result = Demo::ZakatGenerator.new(User.find_by!(email: email)).generate!
+    puts "Zakat demo ready for #{email}, due date #{result[:due_date]}."
+    puts "Review: #{result[:accounts].map(&:name).join(', ')}."
+    puts result[:shared] ? "Shares: #{result[:shared].name}." : "Shares: skipped, the family has no other member or no #{Demo::ZakatGenerator::SHARED}."
+    unless ExchangeRate.where(from_currency: "XAU", to_currency: "USD", date: ..result[:due_date]).exists?
+      puts "No gold price (XAU/USD) on the due date yet: the zakat page asks for prices until one is synced."
+    end
+    puts "Log out and in again to see the review."
+  end
+
   desc "Load empty demo dataset (no financial data)"
   task empty: :environment do
     start = Time.now
