@@ -22,8 +22,13 @@ class Demo::ZakatGenerator
     today - Zakat::Config.lunar_year_days - 46
   end
 
+  # Inside stale_value_days of the due date, so the values are not flagged as old.
   def opening_date
-    zakat_date - 120
+    due_date - 60
+  end
+
+  def due_date
+    Zakat::DueDates.new(anchor: zakat_date, today: today).current
   end
 
   def generate!
@@ -36,7 +41,7 @@ class Demo::ZakatGenerator
     confirm_other_splits!(except: shared)
     reset_preferences!(except: shared)
 
-    { accounts: [ land, jewelry, loan ], shared: shared, due_date: Zakat::DueDates.new(anchor: zakat_date, today: today).current }
+    { accounts: [ land, jewelry, loan ], shared: shared, due_date: due_date }
   end
 
   private
@@ -51,7 +56,7 @@ class Demo::ZakatGenerator
       if first.nil?
         result = Account::OpeningBalanceManager.new(account).set_opening_balance(balance: value, date: opening_date)
         raise result.error if result.error
-      elsif first.date > opening_date
+      elsif first.date != opening_date
         first.update!(date: opening_date)
       end
       Balance::Materializer.new(account.reload, strategy: :forward).materialize_balances
@@ -86,7 +91,8 @@ class Demo::ZakatGenerator
       preferences["religion"] = "islam"
       preferences.delete("zakat")
       preferences[Zakat::Ownership::MARKER_KEY]&.delete(except.id.to_s) if except
-      user.update!(preferences: preferences)
+      # The AI chat panel only takes room from the zakat pages during a demo.
+      user.update!(preferences: preferences, show_ai_sidebar: false)
 
       Zakat::Settings.new(user.reload).update!(enabled: true, madhhab: "hanafi", nisab_basis: "gold_85g", zakat_date: zakat_date)
     end

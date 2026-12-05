@@ -23,6 +23,7 @@ class Demo::ZakatGeneratorTest < ActiveSupport::TestCase
     assert ownership.needs_split?(@shared)
     assert_equal [ @shared ], @family.accounts.where(owner: @user).select { |account| ownership.needs_split?(account) }
     assert @user.religion_islam?
+    assert_not @user.show_ai_sidebar?
     assert Zakat::Settings.new(@user).enabled?
   end
 
