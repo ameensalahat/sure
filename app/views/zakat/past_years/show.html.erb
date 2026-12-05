@@ -1,0 +1,52 @@
+<%= content_for :page_title, t(".title") %>
+
+<div class="space-y-6 text-primary">
+  <div class="flex items-center gap-2">
+    <h1 class="text-xl font-medium"><%= t(".title") %></h1>
+    <%= render DS::Pill.new(label: t("shared.preview"), size: :md) %>
+  </div>
+
+  <p class="text-sm text-secondary"><%= t(".explanation") %></p>
+
+  <%= styled_form_with url: zakat_past_years_path, method: :get, class: "space-y-3 max-w-xs" do |form| %>
+    <%= form.number_field :years, label: t(".years"), value: @count, min: 1, max: Zakat::PastYears::MAX_YEARS, required: true %>
+    <%= form.submit t(".calculate") %>
+  <% end %>
+
+  <% if @past_years %>
+    <% if @past_years.years.empty? %>
+      <%= render DS::Alert.new(message: t(".none"), variant: :info) %>
+    <% else %>
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="text-left text-secondary">
+            <th class="font-normal py-1"><%= t(".start_date") %></th>
+            <th class="font-normal py-1"><%= t(".zakat_date") %></th>
+            <th class="font-normal py-1"><%= t(".status") %></th>
+            <th class="font-normal py-1"><%= t(".net") %></th>
+            <th class="font-normal py-1"><%= t(".zakat_due") %></th>
+            <th class="font-normal py-1"><%= t(".already_paid") %></th>
+            <th class="font-normal py-1"><%= t(".remaining") %></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @past_years.years.each do |year| %>
+            <% result = year.result %>
+            <tr>
+              <td class="py-1"><%= year.start_date %></td>
+              <td class="py-1"><%= year.zakat_date %></td>
+              <td class="py-1"><%= t("zakat.show.statuses.#{result.status}") %></td>
+              <td class="py-1"><%= zakat_money(result.net) %></td>
+              <td class="py-1"><%= zakat_money(result.zakat_due) %></td>
+              <td class="py-1"><%= zakat_money(result.already_paid) %></td>
+              <td class="py-1"><%= zakat_money(result.remaining) %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+      <p class="text-sm"><%= t(".total_remaining") %>: <%= zakat_money(@past_years.total_remaining) %></p>
+    <% end %>
+  <% end %>
+
+  <%= link_to t(".back"), zakat_path, class: "text-sm text-secondary underline" %>
+</div>

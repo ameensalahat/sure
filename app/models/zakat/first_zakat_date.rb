@@ -25,9 +25,14 @@ module Zakat
     end
 
     def suggestion
-      return @suggestion if defined?(@suggestion)
+      hawls.first
+    end
 
-      @suggestion = find
+    # Every hawl from the first balance to today, oldest first: complete ones,
+    # each starting on the previous one's zakat date while wealth stays at
+    # nisab, then the one still running (complete: false), if any.
+    def hawls
+      @hawls ||= find || []
     end
 
     private
@@ -60,6 +65,8 @@ module Zakat
         cursors = Hash.new(0)
         latest = {}
         start = nil
+        found = []
+        breaks_below_nisab = rule_set.respond_to?(:hawl_breaks_below_nisab?) && rule_set.hawl_breaks_below_nisab?
 
         (first_day..today).each do |day|
           zakatable = BigDecimal(0)
@@ -82,24 +89,31 @@ module Zakat
           nisab = nisab_on(day)
 
           if start
-            if !zakatable.positive?
+            if !zakatable.positive? || (breaks_below_nisab && !(nisab && net >= nisab))
               start = nil
             elsif day == start + year
-              return Suggestion.new(start_date: start, zakat_date: day, complete: true) if nisab && net >= nisab
-
-              start = nil
+              if nisab && net >= nisab
+                found << Suggestion.new(start_date: start, zakat_date: day, complete: true)
+                start = day
+              else
+                start = nil
+              end
             end
           end
           start ||= day if nisab && zakatable.positive? && net >= nisab
         end
 
-        Suggestion.new(start_date: start, zakat_date: start + year, complete: false) if start
+        found << Suggestion.new(start_date: start, zakat_date: start + year, complete: false) if start
+        found
       end
 
       # { account => :zakatable | :deductible } as the rules classify them
       # today. An account is zakatable when any of its lines is.
+      def rule_set
+        @rule_set ||= Zakat::Madhhab.for(settings.madhhab)
+      end
+
       def classified_accounts
-        rule_set = Zakat::Madhhab.for(settings.madhhab)
         accounts = ownership.accounts
         valuation = Zakat::Valuation.new(as_of: today, accounts: accounts)
 

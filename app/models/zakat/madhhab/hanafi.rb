@@ -11,6 +11,9 @@ module Zakat
       def deduct_debts? = true            # zakat-rulings.md: Debt deduction, hanafi
       def allows_early_payment? = true    # zakat-rulings.md: Paying zakat early
       def hawl_checker = Hawl
+      # zakat-rulings.md, nisab drops during the year (Hanafi): only the start
+      # and the end count; only reaching zero breaks the hawl.
+      def hawl_breaks_below_nisab? = false
       # Interest is not owned: it leaves the zakat base and is given away in
       # full (IIFA 10 (10/2)).
       def interest_policy = :exclude_and_purify

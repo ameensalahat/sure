@@ -15,6 +15,9 @@ module Zakat
       # The question keys whose answer can change this madhhab's result;
       # the review asks only these. -> Array<Symbol>
       def relevant_question_keys = raise(NotImplementedError)
+      # true: net wealth below nisab on any day ends the hawl; false: only
+      # the start and the end of the year count.
+      def hawl_breaks_below_nisab? = raise(NotImplementedError)
       def interest_policy = raise(NotImplementedError) # -> :exclude_and_purify
       def joint_ownership_policy = raise(NotImplementedError) # -> :each_owner_own_share
     end

@@ -36,6 +36,10 @@
     <%= render DS::Alert.new(message: t(".waiting_for_owner", owner: account.owner.display_name, account: account.name), variant: :info) %>
   <% end %>
 
+  <% if @result.estimate %>
+    <%= render DS::Alert.new(message: t(@result.early_payment ? ".estimate_early" : ".estimate", date: @result.zakat_date), variant: :info) %>
+  <% end %>
+
   <section class="space-y-2">
     <h2 class="font-medium"><%= t(".summary") %></h2>
     <table class="w-full text-sm">
@@ -45,6 +49,7 @@
         <tr><th class="text-left text-secondary font-normal py-1"><%= t(".madhhab") %></th><td><%= zakat_value(@result.madhhab) %></td></tr>
         <tr><th class="text-left text-secondary font-normal py-1"><%= t(".start_date") %></th><td><%= zakat_value(@result.start_date) %></td></tr>
         <tr><th class="text-left text-secondary font-normal py-1"><%= t(".zakat_date") %></th><td><%= zakat_value(@result.zakat_date) %></td></tr>
+        <tr><th class="text-left text-secondary font-normal py-1"><%= t(".next_due_date") %></th><td><%= zakat_value(@result.next_due_date) %></td></tr>
         <tr><th class="text-left text-secondary font-normal py-1"><%= t(".gross_assets") %></th><td><%= zakat_money(@result.gross_assets) %></td></tr>
       </tbody>
     </table>
@@ -163,6 +168,25 @@
       <% end %>
     </section>
   <% end %>
+
+  <% if (upcoming = @result.upcoming) %>
+    <section class="space-y-2">
+      <h2 class="font-medium"><%= t(".upcoming", date: upcoming.zakat_date) %></h2>
+      <p class="text-sm text-secondary"><%= t(upcoming.early_payment ? ".estimate_early" : ".estimate", date: upcoming.zakat_date) %></p>
+      <table class="w-full text-sm">
+        <tbody>
+          <tr><th class="text-left text-secondary font-normal py-1"><%= t(".status") %></th><td><%= t(".statuses.#{upcoming.status}") %></td></tr>
+          <tr><th class="text-left text-secondary font-normal py-1"><%= t(".start_date") %></th><td><%= zakat_value(upcoming.start_date) %></td></tr>
+          <tr><th class="text-left text-secondary font-normal py-1"><%= t(".net") %></th><td><%= zakat_money(upcoming.net) %></td></tr>
+          <tr><th class="text-left text-secondary font-normal py-1"><%= t(".zakat_due") %></th><td><%= zakat_money(upcoming.zakat_due) %></td></tr>
+          <tr><th class="text-left text-secondary font-normal py-1"><%= t(".already_paid") %></th><td><%= zakat_money(upcoming.already_paid) %></td></tr>
+          <tr><th class="text-left text-secondary font-normal py-1"><%= t(".remaining") %></th><td><%= zakat_money(upcoming.remaining) %></td></tr>
+        </tbody>
+      </table>
+    </section>
+  <% end %>
+
+  <%= link_to t(".past_years"), zakat_past_years_path, class: "text-sm text-secondary underline" %>
 
   <% if @result.status != :disabled && @payment_accounts.any? %>
     <section class="space-y-2 max-w-md">

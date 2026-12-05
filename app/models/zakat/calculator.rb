@@ -16,16 +16,22 @@ class Zakat::Calculator
   attr_reader :user, :family
 
   # settings, payments and interest_detector can be passed in by tests.
-  def initialize(user:, family:, settings: nil, payments: nil, interest_detector: nil)
+  # zakat_date: calculate for this due date instead of the current one (past
+  # years). upcoming: also estimate the next due date when the current one
+  # has passed.
+  def initialize(user:, family:, settings: nil, payments: nil, interest_detector: nil, zakat_date: nil, today: Date.current, upcoming: true)
     @user = user
     @family = family
     @settings = settings
     @payments = payments
     @interest_detector = interest_detector || ->(account) { Zakat::InterestDetector.new(account) }
+    @zakat_date_override = zakat_date
+    @today = today
+    @upcoming = upcoming
   end
 
   def result
-    @result ||= compute
+    @result ||= with_upcoming(compute)
   end
 
   private
@@ -43,8 +49,33 @@ class Zakat::Calculator
       family.primary_currency_code
     end
 
+    attr_reader :today
+
+    # The due date this result is for: the given one, else the latest due
+    # date on or before today (the settings date repeats every lunar year).
     def zakat_date
-      settings.zakat_date
+      @zakat_date_override || Zakat::DueDates.new(anchor: settings.zakat_date, today: today).current
+    end
+
+    # Before the due date the figures are an estimate from today's values and
+    # prices; zakat may be paid early when the madhhab allows it.
+    def estimate?
+      zakat_date.present? && zakat_date > today
+    end
+
+    # Prices and exchange rates exist only up to today.
+    def price_date
+      estimate? ? today : zakat_date
+    end
+
+    def with_upcoming(result)
+      return result unless @upcoming && result.zakat_date && !estimate?
+      return result if %i[disabled missing_settings].include?(result.status)
+
+      next_date = Zakat::DueDates.new(anchor: zakat_date, today: today).following(zakat_date)
+      upcoming = self.class.new(user: user, family: family, settings: @settings, payments: @payments,
+        interest_detector: interest_detector, zakat_date: next_date, today: today, upcoming: false).result
+      result.with(upcoming: upcoming)
     end
 
     def zero
@@ -77,14 +108,15 @@ class Zakat::Calculator
       deducts = rule_set.deduct_debts?
       zakatable_total = total(rows, :zakatable)
       deductible_total = deducts ? total(rows, :deductible) : zero
-      nisab = Zakat::Nisab.new(basis: settings.nisab_basis, currency: currency, date: zakat_date)
+      nisab = Zakat::Nisab.new(basis: settings.nisab_basis, currency: currency, date: price_date)
 
       hawl_for = ->(basis_nisab) do
         rule_set.hawl_checker.new(
           accounts: hawl_accounts(rows, deducts),
           currency: currency,
           zakat_date: zakat_date,
-          nisab_on: ->(date) { date == zakat_date ? basis_nisab.threshold : Zakat::Nisab.new(basis: basis_nisab.basis, currency: currency, date: date).threshold },
+          nisab_on: ->(date) { date >= price_date ? basis_nisab.threshold : Zakat::Nisab.new(basis: basis_nisab.basis, currency: currency, date: date).threshold },
+          prices_until: price_date,
           percents: percents,
           valuation: valuation,
           interest_on: ->(account, date) { interest_detector.call(account).outstanding_interest(as_of: date) },
@@ -115,7 +147,7 @@ class Zakat::Calculator
       # The same net under the other nisab basis, so the page can compare.
       other = other_basis(nisab)
       alternative = if other
-        other_nisab = Zakat::Nisab.new(basis: other, currency: currency, date: zakat_date)
+        other_nisab = Zakat::Nisab.new(basis: other, currency: currency, date: price_date)
         outcome = outcome_for(other_nisab, -> { hawl_for.call(other_nisab) }, net, add_back)
         build(outcome[:status], **base.merge(outcome.except(:status)))
       end
@@ -148,8 +180,8 @@ class Zakat::Calculator
       when "gold_85g" then "silver_595g"
       when "silver_595g" then "gold_85g"
       when "lower_of_two"
-        gold = Zakat::Nisab.new(basis: "gold_85g", currency: currency, date: zakat_date).threshold
-        silver = Zakat::Nisab.new(basis: "silver_595g", currency: currency, date: zakat_date).threshold
+        gold = Zakat::Nisab.new(basis: "gold_85g", currency: currency, date: price_date).threshold
+        silver = Zakat::Nisab.new(basis: "silver_595g", currency: currency, date: price_date).threshold
         (gold <= silver ? "silver_595g" : "gold_85g") if gold && silver
       end
     end
@@ -178,7 +210,7 @@ class Zakat::Calculator
     def to_row(line, percent)
       return Row.new(line: line, converted_amount: nil, percent: percent) if line.amount.nil?
 
-      converted = line.amount.exchange_to(currency, date: zakat_date) * (percent / 100)
+      converted = line.amount.exchange_to(currency, date: price_date) * (percent / 100)
       Row.new(line: line, converted_amount: converted, percent: percent)
     rescue Money::ConversionError
       Row.new(
@@ -191,7 +223,7 @@ class Zakat::Calculator
     def dated(row, value_date)
       return row unless value_date
 
-      row.with(value_date: value_date, stale_value: value_date < zakat_date - Zakat::Config.stale_value_days)
+      row.with(value_date: value_date, stale_value: value_date < price_date - Zakat::Config.stale_value_days)
     end
 
     def total(rows, treatment)
@@ -205,7 +237,7 @@ class Zakat::Calculator
       assets = accounts.select { |account| account.classification == "asset" }
 
       assets.sum(zero) do |account|
-        valuation.balance(account).exchange_to(currency, date: zakat_date) * (percents.fetch(account.id) / 100)
+        valuation.balance(account).exchange_to(currency, date: price_date) * (percents.fetch(account.id) / 100)
       end
     rescue Money::ConversionError
       nil
@@ -224,6 +256,15 @@ class Zakat::Calculator
     end
 
     def build(status, **attrs)
-      Zakat::Result.new(status: status, zakat_date: (zakat_date unless status == :disabled), **attrs)
+      return Zakat::Result.new(status: status, **attrs) if status == :disabled
+
+      rule_set = Zakat::Madhhab.for(settings.madhhab) if settings.madhhab
+      Zakat::Result.new(
+        status: status, zakat_date: zakat_date,
+        estimate: estimate?,
+        next_due_date: (Zakat::DueDates.new(anchor: zakat_date, today: today).following(zakat_date) if zakat_date),
+        early_payment: rule_set.respond_to?(:allows_early_payment?) ? rule_set.allows_early_payment? : false,
+        **attrs
+      )
     end
 end
