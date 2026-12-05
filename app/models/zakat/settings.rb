@@ -69,8 +69,13 @@ module Zakat
 
     # What kind of asset an Other Asset account holds, as the user answered it.
     # A gold or silver mark from the settings page counts as that answer.
+    # The kind set on the account wins (shared by all co-owners); then this
+    # user's own answer; an unknown legacy subtype counts as "other".
     def other_asset_kind(account)
-      answer_for(:other_asset_kind, account: account) || metal_for(account)
+      subtype = account.subtype.to_s
+      return subtype if OtherAsset::SUBTYPES.key?(subtype)
+
+      answer_for(:other_asset_kind, account: account) || metal_for(account) || ("other" if subtype.present?)
     end
 
     # attrs: any of :enabled, :madhhab, :nisab_basis, :zakat_date and

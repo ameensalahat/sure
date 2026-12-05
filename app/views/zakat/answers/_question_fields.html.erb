@@ -1,0 +1,18 @@
+<%# locals: (answers:, question:) %>
+<% name = question.security ? (question.security.name.presence || question.security.ticker) : question.account.name %>
+<% target = Zakat::Questions.target(question.account, question.security) %>
+<% label = t("zakat.answers.questions.#{question.key}.label", name: name) %>
+<%= answers.fields_for question.key do |key_fields| %>
+  <% if question.options.any? %>
+    <%= key_fields.select target,
+          question.options.map { |option| [ t(option[:label_key]), option[:value] ] },
+          { label: label, selected: question.answer || question.suggested, include_blank: t("zakat.answers.form.no_answer") } %>
+  <% else %>
+    <%= key_fields.text_field target, label: label, value: question.answer %>
+  <% end %>
+<% end %>
+<% if question.key == :other_asset_kind %>
+  <%= answers.fields_for Zakat::Questions::DESCRIPTION_KEY do |description_fields| %>
+    <%= description_fields.text_field target, label: t("zakat.answers.form.description"), value: question.note %>
+  <% end %>
+<% end %>
