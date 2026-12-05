@@ -19,7 +19,7 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
 
   test "shows every number of a due result" do
     line = Zakat::Line.new(account: @account, label: "Checking", treatment: :zakatable,
-      amount: Money.new(40_000, "USD"), reason: nil, question_key: nil, evidence: "Money is zakatable")
+      amount: Money.new(40_000, "USD"), reason: nil, question_key: nil, evidence: "IslamQA 130487: what is held to sell is trade goods")
     stub_result(
       status: :due, lines: [ Zakat::Calculator::Row.new(line: line, converted_amount: Money.new(40_000, "USD")) ],
       net: Money.new(40_000, "USD"), nisab: Money.new(10_000, "USD"),
@@ -36,9 +36,32 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
     [ 1_000, 800, 200, 40_000, 30_000, 10_000, 118 ].each do |amount|
       assert_includes response.body, Money.new(amount, "USD").format
     end
-    assert_includes response.body, "Money is zakatable"
     assert_includes response.body, "Zakat is due"
     assert_select "form[action=?]", zakat_payments_path
+  end
+
+  test "each line hides its reason and source behind an info button; the steps behind the amount are folded" do
+    line = Zakat::Line.new(account: @account, label: "Checking", treatment: :zakatable,
+      amount: Money.new(40_000, "USD"), reason: nil, question_key: nil, evidence: "IslamQA 130487: what is held to sell is trade goods")
+    stub_result(
+      status: :due, lines: [ Zakat::Calculator::Row.new(line: line, converted_amount: Money.new(40_000, "USD"), percent: BigDecimal(100)) ],
+      net: Money.new(40_000, "USD"), nisab: Money.new(10_000, "USD"), add_back: Money.new(0, "USD"), purify_total: Money.new(0, "USD"),
+      zakat_due: Money.new(1_000, "USD"), already_paid: Money.new(0, "USD"), remaining: Money.new(1_000, "USD"),
+      zakat_date: Date.new(2026, 6, 1), madhhab: "hanafi",
+      nisab_detail: { basis: "gold_85g", gold_per_gram: Money.new(118, "USD"), silver_per_gram: nil, source: :rates }
+    )
+
+    get zakat_url
+
+    assert_select "button[aria-controls='zakat-line-why-0'][aria-expanded='false'][data-action='zakat-page#toggle']"
+    assert_select "#zakat-line-why-0[hidden]" do
+      assert_select "p", text: I18n.t("zakat.explanation.treatments.zakatable")
+      assert_select "a[href='https://islamqa.info/ar/answers/130487'][target='_blank']", text: /IslamQA 130487/
+    end
+    assert_select "details:not([open]) summary", text: I18n.t("zakat.show.why_this_amount")
+    assert_includes response.body, I18n.t("zakat.calculation_steps.debts.deducted")
+    assert_select "a[href='https://www.dar-alifta.org/ar/fatwa/details/15928']"
+    assert_not_includes response.body, I18n.t("zakat.calculation_steps.add_back")
   end
 
   test "the review comes first on every visit, prefilled; the page follows once it is confirmed" do

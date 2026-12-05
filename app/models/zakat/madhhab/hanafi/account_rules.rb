@@ -29,7 +29,7 @@ module Zakat
           {
             account_type: "Depository", subtypes: %w[cash],
             lines: [ { treatment: :zakatable, amount: :balance } ],
-            evidence: "Account types: Depository cash"
+            evidence: "IIFA 21 (9/3): paper money takes the rulings of gold and silver, so cash is zakatable"
           },
           {
             account_type: "Depository", subtypes: %w[hsa],
@@ -39,7 +39,7 @@ module Zakat
           {
             account_type: "Depository", subtypes: DEPOSIT_SUBTYPES, islamic: true,
             lines: [ { treatment: :zakatable, amount: :balance, reason: :islamic_institution } ],
-            evidence: "Account types: Depository at an Islamic bank (profit included)"
+            evidence: "IIFA 10 (10/2): Islamic banking is endorsed; the balance, profit included, is zakatable"
           },
           {
             account_type: "Depository", subtypes: DEPOSIT_SUBTYPES, interest: true,
@@ -114,7 +114,7 @@ module Zakat
               { treatment: :zakatable, amount: :cash_balance, part: :cash },
               { treatment: :needs_answer, amount: :remaining_holdings, part: :remaining_holdings, question_key: :crypto_ruling }
             ],
-            evidence: "Account types: Crypto (ruling disputed)"
+            evidence: "IIFA 237 (8/24); Dar al-Ifta Egypt 4205; IslamQA 505892: the ruling on crypto is disputed, so holdings wait for an answer"
           },
           # Other Asset: the kind comes from Settings#other_asset_kind (account subtype, then the answer).
           {
@@ -207,12 +207,12 @@ module Zakat
           {
             account_type: "CreditCard",
             lines: [ { treatment: :deductible, amount: :balance } ],
-            evidence: "Debts: Hanafi deduct debts due from zakatable wealth"
+            evidence: "Dar al-Ifta Egypt 15928; IIFA 108 (2/12): the Hanafi deduct debts owed to people from zakatable wealth"
           },
           {
             account_type: "OtherLiability",
             lines: [ { treatment: :deductible, amount: :balance } ],
-            evidence: "Debts: Hanafi deduct debts due from zakatable wealth"
+            evidence: "Dar al-Ifta Egypt 15928: the Hanafi deduct debts owed to people from zakatable wealth"
           },
           {
             account_type: "Loan",
@@ -235,7 +235,7 @@ module Zakat
           {
             sub_classes: %w[cash],
             line: { treatment: :zakatable },
-            evidence: "zakat-rulings.md, Securities: cash holdings count at full value"
+            evidence: "IIFA 21 (9/3): cash holdings are money, zakatable at full value"
           },
           {
             sub_classes: %w[bond loan],

@@ -39,6 +39,21 @@ module Zakat
       [ treatment, reason, share, stale_value, evidence ].compact.join(" ")
     end
 
+    # What the user reads when they open a line on the zakat page: the
+    # sentences without the rule's evidence note, which links as sources.
+    def summary
+      [ treatment, reason, share, stale_value ].compact.join(" ")
+    end
+
+    def sources
+      Zakat::Sources.cited_in(line.evidence)
+    end
+
+    # A line that waits for an answer and cites no source has no confirmed ruling.
+    def no_ruling?
+      line.treatment == :needs_answer && sources.empty?
+    end
+
     private
       def line
         row.line

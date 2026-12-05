@@ -92,7 +92,7 @@ class Zakat::Madhhab::Hanafi::AccountRulesTest < ActiveSupport::TestCase
 
     assert_equal :zakatable, line.treatment
     assert_equal Money.new(5000, "USD"), line.amount
-    assert_equal "Account types: Depository cash", line.evidence
+    assert_equal [ :iifa_21 ], Zakat::Sources.cited_in(line.evidence).map(&:key)
   end
 
   test "a deposit at an Islamic bank is zakatable in full, profit included" do
