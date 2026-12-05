@@ -4,7 +4,7 @@ Zakat is a preview feature that works out a user's zakat from their Sure account
 the rulings in [zakat-rulings.md](../zakat/zakat-rulings.md), which is the source for every
 rule. This guide covers how the feature is built and how its parts fit together. For a ruling
 itself, go to that file; never put a ruling in code that the file does not hold. The
-submission documents (architecture and references, as PDFs) are in [docs/aidocs](../aidocs/README.md).
+submission documents (architecture, presentation and references, as PDFs) are in [docs/aidocs](../aidocs/README.md).
 
 ## Who sees it
 
