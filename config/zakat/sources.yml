@@ -69,6 +69,9 @@ sources:
   dar_alifta_456:
     title: Dar al-Ifta al-Misriyyah 456
     citations: [ "Dar al-Ifta 456", "Dar al-Ifta Egypt 456" ]
+  dar_alifta_4205:
+    title: Dar al-Ifta al-Misriyyah 4205, crypto
+    citations: [ "Dar al-Ifta 4205", "Dar al-Ifta Egypt 4205" ]
   dar_alifta_13476:
     title: Dar al-Ifta al-Misriyyah 13476, crops
     url: https://www.dar-alifta.org/ar/fatwa/details/13476
