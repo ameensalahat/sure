@@ -328,8 +328,8 @@ class Zakat::Madhhab::Hanafi::AccountRulesTest < ActiveSupport::TestCase
     assert_equal Money.new(4000, "USD"), line.amount
   end
 
-  test "rule 6: an other asset answered as gold or silver is zakatable" do
-    %w[gold silver].each do |metal|
+  test "rule 6: an other asset answered as gold or silver (Phase 3 or Phase 4 value) is zakatable" do
+    %w[gold silver gold_silver].each do |metal|
       account = create_account(OtherAsset, balance: 8000)
       @settings.answer!(:other_asset_kind, account: account, value: metal)
 
@@ -356,12 +356,11 @@ class Zakat::Madhhab::Hanafi::AccountRulesTest < ActiveSupport::TestCase
     assert_equal :other_asset_kind, line.question_key
   end
 
-  test "rules 8 and 9: property and vehicles are exempt as personal use" do
+  test "rules 8 and 9: never-answered property and vehicles wait for the review" do
     [ Property, Vehicle ].each do |type|
       line = only_line(create_account(type, balance: 40_000))
 
-      assert_equal :exempt, line.treatment
-      assert_equal :assumed_personal_use, line.reason
+      assert_equal [ :needs_answer, :hold_to_sell, Money.new(40_000, "USD") ], [ line.treatment, line.question_key, line.amount ]
       assert_match "Bukhari 1464", line.evidence
     end
   end
@@ -465,7 +464,7 @@ class Zakat::Madhhab::Hanafi::AccountRulesTest < ActiveSupport::TestCase
     account = create_account(OtherAsset, balance: 6000)
     answer(:other_asset_kind, account, "work_equipment")
     line = only_line(account)
-    assert_equal [ :exempt, :hold_to_sell ], [ line.treatment, line.question_key ]
+    assert_equal [ :needs_answer, :hold_to_sell ], [ line.treatment, line.question_key ]
 
     answer(:hold_to_sell, account, "no")
     assert_equal :exempt, only_line(account).treatment
@@ -478,7 +477,7 @@ class Zakat::Madhhab::Hanafi::AccountRulesTest < ActiveSupport::TestCase
     [ Property, Vehicle ].each do |type|
       account = create_account(type, balance: 400_000)
       line = only_line(account)
-      assert_equal [ :exempt, :assumed_personal_use, :hold_to_sell ], [ line.treatment, line.reason, line.question_key ]
+      assert_equal [ :needs_answer, :hold_to_sell ], [ line.treatment, line.question_key ]
 
       answer(:hold_to_sell, account, "no")
       assert_equal [ :exempt, :personal_use ], [ only_line(account).treatment, only_line(account).reason ]
@@ -612,7 +611,9 @@ class Zakat::Madhhab::Hanafi::AccountRulesTest < ActiveSupport::TestCase
 
     assert_equal [ :zakatable, 5000 ], [ only_line(wallet).treatment, only_line(wallet).amount.amount ]
     assert_equal [ :zakatable, 30_000 ], [ only_line(checking).treatment, only_line(checking).amount.amount ]
-    assert_equal [ :exempt, :assumed_personal_use ], [ only_line(car).treatment, only_line(car).reason ]
+    assert_equal [ :needs_answer, :hold_to_sell ], [ only_line(car).treatment, only_line(car).question_key ]
+    answer(:hold_to_sell, car, "no")
+    assert_equal [ :exempt, :personal_use ], [ only_line(car).treatment, only_line(car).reason ]
     assert_equal [ :deductible, 3000 ], [ only_line(visa).treatment, only_line(visa).amount.amount ]
   end
 
@@ -632,9 +633,44 @@ class Zakat::Madhhab::Hanafi::AccountRulesTest < ActiveSupport::TestCase
   end
 
   test "an excluded account keeps a reason a rule already gave" do
-    line = only_line(create_account(Vehicle, balance: 700, exclude_from_reports: true))
+    car = create_account(Vehicle, balance: 700, exclude_from_reports: true)
+    answer(:hold_to_sell, car, "no")
 
-    assert_equal :assumed_personal_use, line.reason
+    assert_equal :personal_use, only_line(car).reason
+  end
+
+  test "the kind set on the account wins over the user's answer; with neither, the kind is asked" do
+    account = create_account(OtherAsset, balance: 900)
+    assert_equal :other_asset_kind, only_line(account).question_key
+
+    answer(:other_asset_kind, account, "trade_goods")
+    assert_equal :zakatable, only_line(account).treatment
+
+    account.accountable.update!(subtype: "store_credit")
+    assert_equal [ :needs_answer, :store_credit_ruling ], [ only_line(account).treatment, only_line(account).question_key ]
+  end
+
+  test "every Other Asset subtype gets its treatment" do
+    expected = {
+      "receivable" => [ :exempt, :due_when_received ], "cheque" => [ :exempt, :due_when_received ],
+      "deposit" => [ :needs_answer, :deposit_ruling ], "trade_goods" => [ :zakatable, :trade_goods ],
+      "gold_silver" => [ :zakatable, :metal_intent ], "belongings" => [ :needs_answer, :hold_to_sell ],
+      "work_equipment" => [ :needs_answer, :hold_to_sell ], "store_credit" => [ :needs_answer, :store_credit_ruling ],
+      "other" => [ :needs_answer, :other_asset_other ]
+    }
+    assert_equal OtherAsset::SUBTYPES.keys.sort, expected.keys.sort
+
+    expected.each do |subtype, (treatment, key)|
+      line = only_line(create_account(OtherAsset, subtype: subtype, balance: 500))
+      assert_equal treatment, line.treatment, subtype
+      assert_includes [ line.question_key, line.reason ], key, subtype
+    end
+  end
+
+  test "an unknown legacy subtype is treated as other" do
+    account = create_account(OtherAsset, subtype: "imported_thing", balance: 500)
+
+    assert_equal [ :needs_answer, :other_asset_other ], [ only_line(account).treatment, only_line(account).question_key ]
   end
 
   private

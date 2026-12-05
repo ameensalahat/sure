@@ -20,13 +20,15 @@ en:
         success: Interest purification recorded
         invalid: The purification was not recorded. Check the account, amount and date.
     answers:
+      review_form:
+        submit: Confirm and continue
       form:
         no_answer: Not answered
         description: Describe it (only for "Other / not sure")
         submit: Save answer
       update:
-        success: Answer saved
-        invalid: The answer was not saved. Check the account and the choice.
+        success: Answers saved
+        invalid: Nothing was saved. Check the accounts and the choices.
       questions:
         other_asset_kind:
           label: What is %{name}?
@@ -35,8 +37,7 @@ en:
             cheque: Cheque received
             deposit: Refundable deposit
             trade_goods: Goods held for resale
-            gold: Physical gold
-            silver: Physical silver
+            gold_silver: Physical gold or silver
             belongings: Personal belongings or collectibles
             work_equipment: Equipment used for work
             store_credit: Gift card or store credit
@@ -46,6 +47,8 @@ en:
           options:
             "yes": "Yes"
             "no": "No"
+        other_asset_other:
+          label: Describe %{name}
         hold_to_sell:
           label: Do you hold %{name} to sell?
           options:

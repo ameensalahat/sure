@@ -116,9 +116,9 @@ module Zakat
             ],
             evidence: "Account types: Crypto (ruling disputed)"
           },
-          # Other Asset: the kind is the user's answer (Settings#other_asset_kind).
+          # Other Asset: the kind comes from Settings#other_asset_kind (account subtype, then the answer).
           {
-            account_type: "OtherAsset", answers: { other_asset_kind: %w[gold silver] }, asks: %i[other_asset_kind metal_intent],
+            account_type: "OtherAsset", answers: { other_asset_kind: %w[gold_silver gold silver] }, asks: %i[other_asset_kind metal_intent],
             lines: [ { treatment: :zakatable, amount: :balance, question_key: :metal_intent } ],
             evidence: "IslamQA 221758: Hanafi count all gold and silver, worn, saved or for sale"
           },
@@ -170,8 +170,8 @@ module Zakat
           },
           {
             account_type: "OtherAsset", answers: { other_asset_kind: "work_equipment" }, asks: %i[other_asset_kind hold_to_sell],
-            lines: [ { treatment: :exempt, amount: :balance, reason: :assumed_work_use, question_key: :hold_to_sell } ],
-            evidence: "Dar al-Ifta 456; IslamQA 125918: no zakat on equipment used for work"
+            lines: [ { treatment: :needs_answer, amount: :balance, question_key: :hold_to_sell } ],
+            evidence: "Dar al-Ifta 456; IslamQA 125918: exempt unless held for sale, so it waits for the review"
           },
           {
             account_type: "OtherAsset", answers: { other_asset_kind: "store_credit" }, asks: %i[other_asset_kind],
@@ -179,7 +179,7 @@ module Zakat
             evidence: "Items not calculated: gift card or store credit (not verified)"
           },
           {
-            account_type: "OtherAsset", answers: { other_asset_kind: "other" }, asks: %i[other_asset_kind],
+            account_type: "OtherAsset", answers: { other_asset_kind: "other" }, asks: %i[other_asset_kind other_asset_other],
             lines: [ { treatment: :needs_answer, question_key: :other_asset_other } ],
             evidence: "Items not calculated: Other / not sure is never guessed"
           },
@@ -201,8 +201,8 @@ module Zakat
           },
           {
             account_type: %w[Property Vehicle], asks: %i[hold_to_sell],
-            lines: [ { treatment: :exempt, amount: :balance, reason: :assumed_personal_use, question_key: :hold_to_sell } ],
-            evidence: "Bukhari 1464: no zakat on what is kept for personal use"
+            lines: [ { treatment: :needs_answer, amount: :balance, question_key: :hold_to_sell } ],
+            evidence: "Bukhari 1464; IslamQA 130487: depends on whether it is held to sell, so it waits for the review"
           },
           {
             account_type: "CreditCard",

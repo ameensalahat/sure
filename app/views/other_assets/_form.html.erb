@@ -1,3 +1,11 @@
 <%# locals: (account:, url:) %>
 
-<%= render "accounts/form", account: account, url: url %>
+<% if Current.user&.preview_features_enabled? && Zakat::Settings.new(Current.user).enabled? %>
+  <%= render "accounts/form", account: account, url: url do |form| %>
+    <%= form.select :subtype,
+                    OtherAsset.subtype_options_for_select,
+                    { label: t("other_assets.form.subtype_label"), include_blank: t("other_assets.form.none") } %>
+  <% end %>
+<% else %>
+  <%= render "accounts/form", account: account, url: url %>
+<% end %>
