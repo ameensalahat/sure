@@ -12,7 +12,7 @@
   <% end %>
 
   <% if @result.estimate %>
-    <%= render DS::Alert.new(message: t(@result.early_payment ? ".estimate_early" : ".estimate", date: @result.zakat_date), variant: :info) %>
+    <%= render DS::Alert.new(message: t(@result.early_payment ? ".estimate_early" : ".estimate", date: l(@result.zakat_date, format: :long)), variant: :info) %>
   <% end %>
 
   <% if @result.ownership_needed.any? %>

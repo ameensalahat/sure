@@ -2,8 +2,8 @@
 <%= render DS::Card.new(class: "gap-4") do %>
   <div class="flex flex-wrap items-start justify-between gap-3">
     <div>
-      <h2 class="text-sm font-medium"><%= t("zakat.show.upcoming", date: upcoming.zakat_date) %></h2>
-      <p class="mt-0.5 max-w-2xl text-xs text-secondary"><%= t(upcoming.early_payment ? "zakat.show.estimate_early" : "zakat.show.estimate", date: upcoming.zakat_date) %></p>
+      <h2 class="text-sm font-medium"><%= t("zakat.show.upcoming", date: l(upcoming.zakat_date, format: :long)) %></h2>
+      <p class="mt-0.5 max-w-2xl text-xs text-secondary"><%= t(upcoming.early_payment ? "zakat.show.estimate_early" : "zakat.show.estimate", date: l(upcoming.zakat_date, format: :long)) %></p>
     </div>
     <%= zakat_status_pill(upcoming) %>
   </div>

@@ -77,6 +77,19 @@ class Zakat::FirstZakatDateTest < ActiveSupport::TestCase
     assert_equal @first + 200, finder(today: @first + 600).suggestion.start_date
   end
 
+  test "an account without an exchange rate is left out, as the calculator leaves it out" do
+    euros = account!("Euro savings", Depository.new(subtype: "savings"))
+    euros.update!(currency: "EUR")
+    Zakat::Madhhab.stubs(:for).returns(Rules.new(@bank.id => :zakatable, euros.id => :zakatable))
+    create_balance(account: @bank, date: @first, balance: 30_000)
+    create_balance(account: euros, date: @first, balance: 50_000)
+
+    suggestion = finder(today: @first + 500).suggestion
+
+    assert_equal @first, suggestion.start_date
+    assert suggestion.complete
+  end
+
   test "no nisab basis or no gold price is no suggestion" do
     create_balance(account: @bank, date: @first, balance: 30_000)
 
