@@ -39,6 +39,19 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
     assert_select "form[action=?]", zakat_payments_path
   end
 
+  test "lists pending questions at the top with the answer form" do
+    question = Zakat::Question.new(key: :hold_to_sell, account: @account, security: nil, answer: nil,
+      options: %w[yes no].map { |value| { value: value, label_key: "zakat.answers.questions.hold_to_sell.options.#{value}" } })
+    stub_result(status: :due, zakat_date: Date.new(2026, 6, 1), pending_questions: [ question ])
+
+    get zakat_url
+
+    assert_includes response.body, I18n.t("zakat.show.pending_questions", count: 1)
+    assert_select "form[action=?]", zakat_answers_path do
+      assert_select "input[name=?][value=?]", "zakat_answer[question_key]", "hold_to_sell"
+    end
+  end
+
   test "shows the result under the other nisab basis" do
     alternative = Zakat::Result.new(status: :due, nisab: Money.new(2_000, "USD"), zakat_due: Money.new(250, "USD"),
       remaining: Money.new(250, "USD"), nisab_detail: { basis: "silver_595g", gold_per_gram: nil, silver_per_gram: nil, source: :rates })
@@ -112,7 +125,7 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
 
   private
     def stub_result(**attrs)
-      defaults = Zakat::Result.members.index_with { nil }.merge(lines: [])
+      defaults = Zakat::Result.members.index_with { nil }.merge(lines: [], pending_questions: [])
       Zakat::Calculator.any_instance.stubs(:result).returns(Zakat::Result.new(**defaults.merge(attrs)))
     end
 end

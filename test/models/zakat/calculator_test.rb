@@ -1,7 +1,7 @@
 require "test_helper"
 
 # Most tests stand in the rules (and settings/payments) to test the
-# orchestration alone; the E1 and E2 end-to-end tests use the real ones.
+# orchestration alone; the E1, E2 and E3 end-to-end tests use the real ones.
 class Zakat::CalculatorTest < ActiveSupport::TestCase
   include BalanceTestHelper
 
@@ -24,6 +24,7 @@ class Zakat::CalculatorTest < ActiveSupport::TestCase
     end
 
     def deduct_debts? = @deduct_debts
+    def questions(account, settings:, valuation:) = []
     def hawl_checker = Zakat::Madhhab::Hanafi::Hawl
   end
 
@@ -139,6 +140,70 @@ class Zakat::CalculatorTest < ActiveSupport::TestCase
     assert_equal BigDecimal(100), result.ownership[joint.id]
     assert_equal Money.new(59_400, "ILS"), result.zakatable_total
     assert_equal Money.new(600, "ILS"), result.purify_total
+  end
+
+  test "E3 end to end: the full worked example" do
+    wife = users(:sure_support_staff)
+    Zakat::IslamicInstitutions.stubs(:entries).returns([ { "name" => "Example Islamic Bank", "aliases" => [], "domains" => [] } ])
+    wallet = account!("Wallet", Depository.new(subtype: "cash"))
+    joint = account!("Joint savings", Depository.new(subtype: "savings"))
+    islamic = account!("Islamic savings", Depository.new(subtype: "savings"), institution_name: "Example Islamic Bank")
+    checking = account!("Checking", Depository.new(subtype: "checking"))
+    pension = account!("Pension", Investment.new(subtype: "pension"))
+    house = account!("House", Property.new)
+    car = account!("Car", Vehicle.new)
+    watch = account!("Watch", OtherAsset.new)
+    brokerage = account!("Brokerage", Investment.new(subtype: "brokerage"))
+    visa = account!("Visa", CreditCard.new)
+    car_loan = account!("Car loan", Loan.new)
+    AccountShare.create!(account: joint, user: wife, permission: "full_control", include_in_finances: true)
+    joint.ownership.replace!(wife.id => 50)
+    joint.entries.create!(date: @start_date + 30, name: "Interest", amount: -600, currency: "ILS",
+      entryable: Transaction.new(investment_activity_label: "Interest"))
+    shares = Security.create!(ticker: "ZKTSHR", name: "Example shares", asset_sub_class: "stock")
+    brokerage.holdings.create!(security: shares, date: @zakat_date, qty: 10, price: 500, amount: 5_000, currency: "ILS")
+    balances = {
+      wallet => 30_000, joint => 20_000, islamic => 10_000, checking => 19_000, pension => 20_000,
+      house => 400_000, car => 40_000, watch => 6_000, brokerage => [ 5_000, 0 ], visa => 3_000, car_loan => 15_000
+    }
+    balances.each do |account, (amount, cash)|
+      [ @start_date, @zakat_date ].each { |date| create_balance(account: account, date: date, balance: amount, cash_balance: cash) }
+    end
+
+    settings = Zakat::Settings.new(@user)
+    settings.update!(enabled: true, madhhab: "hanafi", nisab_basis: "gold_85g", zakat_date: @zakat_date)
+    settings.answer!(:hold_to_sell, account: house, value: "no")
+    settings.answer!(:hold_to_sell, account: car, value: "no")
+    settings.answer!(:other_asset_kind, account: watch, value: "belongings")
+    settings.answer!(:hold_to_sell, account: watch, value: "no")
+    Zakat::Payments.new(user: @user, family: @family).record!(account: checking, amount: 500, date: @zakat_date - 60)
+
+    result = Zakat::Calculator.new(user: @user.reload, family: @family).result
+
+    assert_equal :due, result.status
+    assert_equal Money.new(540_000, "ILS"), result.gross_assets
+    assert_equal Money.new(68_700, "ILS"), result.zakatable_total
+    assert_equal Money.new(500, "ILS"), result.add_back
+    assert_equal Money.new(3_000, "ILS"), result.deductible_total
+    assert_equal Money.new(66_200, "ILS"), result.net
+    assert_equal Money.new(25_500, "ILS"), result.nisab
+    assert_equal Money.new(1_655, "ILS"), result.zakat_due
+    assert_equal Money.new(1_155, "ILS"), result.remaining
+    assert_equal Money.new(300, "ILS"), result.purify_total
+
+    treatments = result.lines.map { |row| [ row.line.account.name, row.line.treatment, row.line.reason ] }
+    assert_includes treatments, [ "Pension", :exempt, :locked_until_received ]
+    %w[House Car Watch].each { |name| assert_includes treatments, [ name, :exempt, :personal_use ] }
+    shares_row = result.lines.find { |row| row.line.security == shares }
+    assert_equal [ :needs_answer, :share_intent ], [ shares_row.line.treatment, shares_row.line.question_key ]
+    loan_row = result.lines.find { |row| row.line.account == car_loan }
+    assert_equal [ :needs_answer, :loan_deduction ], [ loan_row.line.treatment, loan_row.line.question_key ]
+
+    assert_equal [ [ :share_intent, brokerage, shares ] ],
+      result.pending_questions.map { |question| [ question.key, question.account, question.security ] }
+    assert_equal "silver_595g", result.alternative.nisab_detail[:basis]
+    assert_equal :due, result.alternative.status
+    assert_equal Money.new(1_655, "ILS"), result.alternative.zakat_due
   end
 
   test "30,000 on the zakat date and 20,000 today is zakat on 30,000, on the day and two months later" do

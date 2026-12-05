@@ -87,6 +87,7 @@ class Zakat::Calculator
       base = {
         madhhab: settings.madhhab, lines: rows, ownership: percents,
         gross_assets: gross_assets(accounts, percents, valuation),
+        pending_questions: Zakat::Questions.new(user: user, family: family, accounts: accounts, settings: settings, valuation: valuation).pending,
         zakatable_total: zakatable_total, deductible_total: deductible_total, purify_total: total(rows, :purify),
         nisab: nisab.threshold, nisab_detail: nisab.detail, start_date: hawl.start_date
       }
