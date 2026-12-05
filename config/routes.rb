@@ -505,6 +505,8 @@ Rails.application.routes.draw do
     resources :payments, only: :create
     resources :purifications, only: :create
     resource :answers, only: :update
+    # The review form submits with `_method=patch`, so the suggestion takes either verb.
+    match "asset_suggestions/:account_id", to: "asset_suggestions#create", via: %i[post patch], as: :asset_suggestion
     resources :ownerships, only: :update
     resource :past_years, only: :show
   end

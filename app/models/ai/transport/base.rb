@@ -39,8 +39,20 @@ class Ai::Transport::Base
     end
   end
 
+  # One structured answer: instructions, one user message and a JSON schema. Returns the reply as
+  # a Hash, or raises Ai::Error (InvalidOutput when the reply isn't one JSON object). The caller
+  # wraps it in Ai::CallContext.call, which names the feature and sets the budget.
+  def generate_json(model, instructions:, input:, schema:, max_output_tokens: 1024, timeout: endpoint.timeout_seconds)
+    instrument("generate_json", model:, request: { schema: schema[:name] }) do
+      attempt do
+        run_generate_json(model, instructions:, input:, schema:, max_output_tokens:, timeout: within_budget(timeout))
+      end
+    end
+  end
+
   private
     def run_probe(model, check, timeout:) = raise(NotImplementedError)
+    def run_generate_json(model, instructions:, input:, schema:, max_output_tokens:, timeout:) = raise(NotImplementedError)
 
     # Sure retries, not RubyLLM: RubyLLM has no hook before a retry, so only here can a spent
     # balance (OpenAI's 429 insufficient_quota) stop retrying and the attempt budget, wait

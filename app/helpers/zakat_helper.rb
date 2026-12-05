@@ -70,4 +70,13 @@ module ZakatHelper
 
     "#{((date - from) / span * 100).clamp(0, 100).round(2)}%"
   end
+
+  # A Sure account type a suggestion points to, e.g. "Checking" or "Vehicle".
+  def zakat_destination_name(destination)
+    type = Accountable::TYPES.include?(destination[:account_type]) ? destination[:account_type].constantize : nil
+    return destination[:account_type] unless type
+
+    subtypes = type.const_defined?(:SUBTYPES, false) ? type::SUBTYPES : {}
+    subtypes.dig(destination[:subtype], :long) || type.singular_display_name
+  end
 end

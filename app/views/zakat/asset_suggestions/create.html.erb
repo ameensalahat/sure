@@ -1,0 +1,40 @@
+<%= turbo_frame_tag dom_id(@account, :zakat_asset_suggestion), class: "block mt-2" do %>
+  <% if @error %>
+    <%= render DS::Alert.new(message: t(".errors.#{@error}"), variant: :warning) %>
+  <% else %>
+    <% suggestion = @suggestion %>
+    <div class="space-y-2 rounded-lg border border-tertiary bg-container-inset p-3 text-sm text-primary">
+      <% if suggestion.kind %>
+        <p>
+          <%= t(".suggested_kind") %>
+          <span class="font-medium"><%= t("zakat.answers.questions.other_asset_kind.options.#{suggestion.kind}") %></span>
+        </p>
+      <% end %>
+
+      <% if suggestion.destination %>
+        <p><%= t(".destination", type: zakat_destination_name(suggestion.destination)) %></p>
+        <p class="text-xs text-secondary"><%= t(".destination_hint") %></p>
+      <% end %>
+
+      <% if suggestion.question_key %>
+        <p class="<%= "text-secondary" if suggestion.kind || suggestion.destination %>">
+          <%= t(suggestion.kind || suggestion.destination ? ".check_first" : ".question_intro") %>
+          <span class="font-medium"><%= t(".questions.#{suggestion.question_key}") %></span>
+        </p>
+      <% end %>
+
+      <% if suggestion.status == :no_match %>
+        <p><%= t(".no_match") %></p>
+      <% elsif !suggestion.kind && !suggestion.destination %>
+        <p class="text-xs text-secondary"><%= t(".clarify_hint") %></p>
+      <% end %>
+
+      <% if suggestion.kind && suggestion.kind != "other" %>
+        <%= render DS::Button.new(text: t(".use", kind: t("zakat.answers.questions.other_asset_kind.options.#{suggestion.kind}")),
+              size: :sm, icon: "check",
+              data: { action: "zakat-asset-suggestion#use", zakat_asset_suggestion_kind_param: suggestion.kind }) %>
+      <% end %>
+      <p class="text-xs text-secondary"><%= t(".manual") %></p>
+    </div>
+  <% end %>
+<% end %>
