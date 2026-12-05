@@ -1,6 +1,9 @@
 ---
 en:
   zakat:
+    explanation:
+      reasons:
+        due_when_received: Money owed to you is not counted now. When you receive it, pay zakat on it for every year that has passed.
     line_parts:
       cash: "%{name} (cash)"
       precious_metal_holdings: "%{name} (gold and silver holdings)"
