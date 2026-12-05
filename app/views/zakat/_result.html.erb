@@ -105,4 +105,17 @@
       <% end %>
     </div>
   </div>
+
+  <% if result.net && result.madhhab && !figures_hidden %>
+    <%= render DS::Disclosure.new(title: t("zakat.show.why_this_amount"), align: :left) do %>
+      <ul class="space-y-3 px-3 text-sm">
+        <% Zakat::CalculationSteps.new(result).to_a.each do |step| %>
+          <li class="space-y-1">
+            <p class="text-secondary"><%= step.text %></p>
+            <%= render "zakat/sources", sources: step.sources %>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  <% end %>
 <% end %>

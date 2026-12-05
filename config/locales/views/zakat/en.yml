@@ -112,6 +112,9 @@ en:
       rate_line: Net eligible wealth × rate
       details: View calculation details
       sources: Rule and price sources
+      why_this_amount: Why this amount?
+      why_line: Why is it counted this way?
+      no_source: No source linked yet.
       your_answers: Your answers
       review_hint: A few assets need your input before Sure can calculate your zakat. Check each answer and confirm.
       review_lock: Your result appears once you confirm the answers. You can change them later under Your answers.
@@ -292,3 +295,16 @@ en:
       share: "Your share is %{percent}%."
       stale_value: "Its value was last updated on %{date}, more than %{days} days before the zakat date. Please update it."
       evidence: "Source: %{evidence}."
+      no_ruling: There is no confirmed ruling for this yet, so Sure does not calculate it. Ask a scholar.
+    calculation_steps:
+      rate: "Zakat is %{percent}% of your net zakatable wealth."
+      nisab: "Zakat is due only when your net wealth reaches the nisab: %{amount} on the zakat date (%{basis})."
+      hawl: "A full lunar year (%{days} days) must pass on wealth at or above the nisab."
+      hawl_drop:
+        kept: Under your madhhab only the first and last day of the year count. The year breaks only if your wealth reaches zero.
+        breaks: Under your madhhab the year starts again if your wealth drops below the nisab during it.
+      debts:
+        deducted: Under your madhhab, debts you owe are taken off your zakatable wealth.
+        not_deducted: Under your madhhab, debts you owe are not taken off your zakatable wealth.
+      add_back: Zakat you already paid this year is added back, so paying early does not lower what is due. This is a calculation step, not a ruling.
+      interest: Interest is not counted. It is not yours to keep, so it is given away in full, and that is not zakat.

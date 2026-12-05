@@ -1,0 +1,163 @@
+# The sources the zakat rules cite, as listed in docs/zakat/zakat-rulings.md.
+#
+# A rule's evidence text links to a source when it contains one of the
+# source's citations (a citation followed by a digit does not match, so
+# "IIFA 1" never matches "IIFA 10"). A source without a url is shown as text.
+#
+# steps: the sources behind each step of "Why this amount?" on the zakat page.
+# A step with no source in zakat-rulings.md has none here.
+
+sources:
+  bukhari_1464:
+    title: Sahih al-Bukhari 1464
+    url: https://sunnah.com/bukhari:1464
+    citations: [ "Bukhari 1464" ]
+  bukhari_1483:
+    title: Sahih al-Bukhari 1483
+    url: https://sunnah.com/bukhari:1483
+    citations: [ "Bukhari 1483" ]
+  tirmidhi_632:
+    title: Ibn Umar on the hawl, Sahih al-Tirmidhi 632
+    url: https://surahquran.com/Hadith-81712.html
+    citations: [ "Tirmidhi 632" ]
+
+  iifa_1:
+    title: IIFA Resolution 1 (1/2), zakat on debts
+    url: https://iifa-aifi.org/en/32192.html
+    citations: [ "IIFA 1" ]
+  iifa_2:
+    title: IIFA Resolution 2 (2/2), real estate and rent
+    url: https://iifa-aifi.org/en/32196.html
+    citations: [ "IIFA 2" ]
+  iifa_9:
+    title: IIFA Resolution 9 (9/2), insurance
+    url: https://iifa-aifi.org/en/32229.html
+    citations: [ "IIFA 9" ]
+  iifa_10:
+    title: IIFA Resolution 10 (10/2), bank interest
+    url: https://iifa-aifi.org/en/32234.html
+    citations: [ "IIFA 10" ]
+  iifa_28:
+    title: IIFA Resolution 28 (3/4), zakat on shares
+    url: https://iifa-aifi.org/en/32294.html
+    citations: [ "IIFA 28" ]
+  iifa_50:
+    title: IIFA Resolution 50 (1/6), housing finance
+    url: https://iifa-aifi.org/en/32395.html
+    citations: [ "IIFA 50" ]
+  iifa_62:
+    title: IIFA Resolution 62 (11/6), bonds
+    url: https://dorar.net/en/feqhia/548
+    citations: [ "IIFA 62" ]
+  iifa_63:
+    title: IIFA Resolution 63 (1/7), financial markets
+    url: https://iifa-aifi.org/en/32438.html
+    citations: [ "IIFA 63" ]
+  iifa_108:
+    title: IIFA Resolution 108 (2/12), credit cards
+    url: https://iifa-aifi.org/en/32584.html
+    citations: [ "IIFA 108" ]
+  iifa_237:
+    title: IIFA Resolution 237 (8/24), electronic currencies
+    url: https://iifa-aifi.org/en/5980.html
+    citations: [ "IIFA 237" ]
+  aaoifi_57:
+    title: AAOIFI Shari'ah Standard 57, gold
+    url: https://www.gold.org/gold-standards/shariah-gold
+    citations: [ "AAOIFI Standard 57" ]
+
+  dar_alifta_456:
+    title: Dar al-Ifta al-Misriyyah 456
+    citations: [ "Dar al-Ifta 456", "Dar al-Ifta Egypt 456" ]
+  dar_alifta_13476:
+    title: Dar al-Ifta al-Misriyyah 13476, crops
+    url: https://www.dar-alifta.org/ar/fatwa/details/13476
+    citations: [ "Dar al-Ifta 13476", "Dar al-Ifta Egypt 13476" ]
+  dar_alifta_14139:
+    title: Dar al-Ifta al-Misriyyah 14139, Bitcoin
+    url: https://www.dar-alifta.org/ar/fatwa/details/14139
+    citations: [ "Dar al-Ifta 14139", "Dar al-Ifta Egypt 14139" ]
+  dar_alifta_15610:
+    title: Dar al-Ifta al-Misriyyah 15610, crops in the Hanafi school
+    url: https://www.dar-alifta.org/ar/fatwa/details/15610
+    citations: [ "Dar al-Ifta 15610", "Dar al-Ifta Egypt 15610" ]
+  dar_alifta_15928:
+    title: Dar al-Ifta al-Misriyyah 15928, debts by madhhab
+    url: https://www.dar-alifta.org/ar/fatwa/details/15928
+    citations: [ "Dar al-Ifta 15928", "Dar al-Ifta Egypt 15928" ]
+
+  ibn_baz_5579:
+    title: Ibn Baz fatwa 5579, jewellery
+    url: https://binbaz.org.sa/fatwas/5579
+    citations: [ "Ibn Baz 5579", "Ibn Baz fatwa 5579" ]
+  ibn_baz_5774:
+    title: Ibn Baz fatwa 5774, nisab of paper money
+    url: https://binbaz.org.sa/fatwas/5774
+    citations: [ "Ibn Baz 5774", "Ibn Baz fatwa 5774" ]
+  ibn_baz_10841:
+    title: Ibn Baz fatwa 10841, profit follows its capital
+    url: https://binbaz.org.sa/fatwas/10841
+    citations: [ "Ibn Baz 10841", "Ibn Baz fatwa 10841" ]
+
+  islamqa_99381:
+    title: IslamQA 99381, a drop below nisab during the year
+    url: https://islamqa.info/ar/answers/99381
+    citations: [ "IslamQA 99381" ]
+  islamqa_125918:
+    title: IslamQA 125918, equipment used for work
+    url: https://islamqa.info/ar/answers/125918
+    citations: [ "IslamQA 125918" ]
+  islamqa_130487:
+    title: IslamQA 130487, trade goods
+    url: https://islamqa.info/ar/answers/130487
+    citations: [ "IslamQA 130487" ]
+  islamqa_132521:
+    title: IslamQA 132521, when the hawl of rent starts
+    url: https://islamqa.info/ar/answers/132521
+    citations: [ "IslamQA 132521" ]
+  islamqa_221758:
+    title: IslamQA 221758, jewellery
+    url: https://islamqa.info/ar/answers/221758
+    citations: [ "IslamQA 221758" ]
+  islamqa_252545:
+    title: IslamQA 252545, pensions
+    url: https://islamqa.info/ar/answers/252545
+    citations: [ "IslamQA 252545" ]
+  islamqa_370380:
+    title: IslamQA 370380, nisab of paper money
+    url: https://islamqa.info/ar/answers/370380
+    citations: [ "IslamQA 370380" ]
+  islamqa_505892:
+    title: IslamQA 505892, zakat on crypto
+    url: https://islamqa.info/ar/answers/505892
+    citations: [ "IslamQA 505892" ]
+  islamqa_546902:
+    title: IslamQA 546902, al-Nawawi on jewellery
+    url: https://islamqa.info/ar/answers/546902
+    citations: [ "IslamQA 546902" ]
+
+  islamonline_nisab_hawl:
+    title: IslamOnline, nisab dropping during the hawl, by madhhab
+    url: https://fiqh.islamonline.net/%D8%A7%D9%84%D9%86%D8%B5%D8%A7%D8%A8-%D8%A3%D8%AB%D9%86%D8%A7%D8%A1-%D8%A7%D9%84%D8%AD%D9%88%D9%84/
+    citations: [ "IslamOnline (nisab during hawl)" ]
+  islamonline_debts:
+    title: IslamOnline, zakat on debts owed to you, by madhhab
+    url: https://fiqh.islamonline.net/%D8%A7%D9%84%D8%B2%D9%83%D8%A7%D8%A9-%D9%81%D9%8A-%D8%A7%D9%84%D8%AF%D9%8A%D9%86/
+    citations: [ "IslamOnline (zakat on debts)" ]
+  islamonline_early_payment:
+    title: IslamOnline, paying zakat before it is due
+    url: https://fiqh.islamonline.net/%D9%87%D9%84-%D9%8A%D8%AC%D9%88%D8%B2-%D8%A5%D8%AE%D8%B1%D8%A7%D8%AC-%D8%A7%D9%84%D8%B2%D9%83%D8%A7%D8%A9-%D9%82%D8%A8%D9%84-%D9%88%D9%82%D8%AA-%D9%88%D8%AC%D9%88%D8%A8%D9%87%D8%A7/
+    citations: [ "IslamOnline (early payment)" ]
+  al_jaziri:
+    title: al-Jaziri, al-Fiqh 'ala al-Madhahib al-Arba'a
+    url: https://shamela.ws/book/9849/552
+    citations: [ "al-Jaziri" ]
+
+steps:
+  rate: []
+  nisab: [ ibn_baz_5774, islamqa_370380 ]
+  hawl: [ tirmidhi_632 ]
+  hawl_drop: [ islamonline_nisab_hawl, islamqa_99381 ]
+  debts: [ dar_alifta_15928 ]
+  add_back: []
+  interest: [ iifa_10 ]

@@ -29,6 +29,20 @@ class Zakat::ExplanationTest < ActiveSupport::TestCase
     assert_nil Zakat::Explanation.new(row(:zakatable)).stale_value
   end
 
+  test "the summary leaves out the evidence note, which links as sources" do
+    explanation = Zakat::Explanation.new(row(:exempt, reason: :personal_use, evidence: "Bukhari 1464: no zakat on what is kept for personal use"))
+
+    assert_equal [ explanation.treatment, explanation.reason ].join(" "), explanation.summary
+    assert_equal [ "https://sunnah.com/bukhari:1464" ], explanation.sources.map(&:url)
+    assert_not explanation.no_ruling?
+  end
+
+  test "a line waiting for an answer with no source has no confirmed ruling" do
+    assert Zakat::Explanation.new(row(:needs_answer, evidence: "Items not calculated: hsa")).no_ruling?
+    assert_not Zakat::Explanation.new(row(:needs_answer, evidence: "Bukhari 1464; IslamQA 130487: depends on whether it is held to sell")).no_ruling?
+    assert_not Zakat::Explanation.new(row(:zakatable)).no_ruling?
+  end
+
   test "every treatment and every reason the Hanafi rules give has a sentence" do
     %i[zakatable exempt deductible needs_answer purify].each do |treatment|
       assert I18n.exists?("zakat.explanation.treatments.#{treatment}"), treatment
@@ -40,9 +54,9 @@ class Zakat::ExplanationTest < ActiveSupport::TestCase
   end
 
   private
-    def row(treatment, reason: nil, percent: BigDecimal(100))
+    def row(treatment, reason: nil, percent: BigDecimal(100), evidence: "Account types: Depository")
       line = Zakat::Line.new(account: @account, label: @account.name, treatment: treatment, amount: Money.new(100, "USD"),
-        reason: reason, question_key: nil, evidence: "Account types: Depository")
+        reason: reason, question_key: nil, evidence: evidence)
       Zakat::Calculator::Row.new(line: line, converted_amount: Money.new(100, "USD"), percent: percent)
     end
 end

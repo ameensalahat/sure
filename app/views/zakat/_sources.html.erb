@@ -1,0 +1,16 @@
+<%# locals: (sources:) %>
+<% if sources.any? %>
+  <ul class="flex flex-wrap gap-x-3 gap-y-1">
+    <% sources.each do |source| %>
+      <li>
+        <% if source.url %>
+          <%= link_to source.url, target: "_blank", rel: "noopener noreferrer", class: "inline-flex items-center gap-1 text-xs text-link hover:underline" do %>
+            <%= icon "external-link", size: "xs", color: "current" %><%= source.title %>
+          <% end %>
+        <% else %>
+          <span class="inline-flex items-center gap-1 text-xs text-secondary"><%= icon "book-open", size: "xs" %><%= source.title %></span>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+<% end %>
