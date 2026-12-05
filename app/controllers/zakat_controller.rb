@@ -8,6 +8,8 @@ class ZakatController < ApplicationController
     return redirect_to(edit_zakat_settings_path) if @result.status == :disabled
 
     @currency = Current.family.primary_currency_code
+    # Until the shares are set there is no zakat to show, only the lines.
+    @figures_hidden = %i[needs_ownership waiting_for_owner].include?(@result.status)
     @payment_accounts = Current.family.accounts.visible.where(owner_id: Current.user.id).order(:name)
     # Interest is given away from the account it is in, by that account's owner.
     @purify_rows = @result.lines.select do |row|

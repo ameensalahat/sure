@@ -22,6 +22,19 @@
     </section>
   <% end %>
 
+  <% if @result.ownership_needed.any? %>
+    <section class="space-y-4 max-w-md">
+      <h2 class="font-medium"><%= t(".statuses.needs_ownership") %></h2>
+      <% @result.ownership_needed.each do |account| %>
+        <%= render "zakat/ownerships/form", account: account %>
+      <% end %>
+    </section>
+  <% end %>
+
+  <% @result.waiting_on.each do |account| %>
+    <%= render DS::Alert.new(message: t(".waiting_for_owner", owner: account.owner.display_name, account: account.name), variant: :info) %>
+  <% end %>
+
   <section class="space-y-2">
     <h2 class="font-medium"><%= t(".summary") %></h2>
     <table class="w-full text-sm">
@@ -107,21 +120,23 @@
       </table>
     </section>
 
-    <section class="space-y-2">
-      <h2 class="font-medium"><%= t(".totals") %></h2>
-      <table class="w-full text-sm">
-        <tbody>
-          <tr><th class="text-left text-secondary font-normal py-1"><%= t(".zakatable_total") %></th><td><%= zakat_money(@result.zakatable_total) %></td></tr>
-          <tr><th class="text-left text-secondary font-normal py-1"><%= t(".add_back") %></th><td><%= zakat_money(@result.add_back) %></td></tr>
-          <tr><th class="text-left text-secondary font-normal py-1"><%= t(".deductible_total") %></th><td><%= zakat_money(@result.deductible_total) %></td></tr>
-          <tr><th class="text-left text-secondary font-normal py-1"><%= t(".net") %></th><td><%= zakat_money(@result.net) %></td></tr>
-          <tr><th class="text-left text-secondary font-normal py-1"><%= t(".zakat_due") %></th><td><%= zakat_money(@result.zakat_due) %></td></tr>
-          <tr><th class="text-left text-secondary font-normal py-1"><%= t(".already_paid") %></th><td><%= zakat_money(@result.already_paid) %></td></tr>
-          <tr><th class="text-left text-secondary font-normal py-1"><%= t(".remaining") %></th><td><%= zakat_money(@result.remaining) %></td></tr>
-          <tr><th class="text-left text-secondary font-normal py-1"><%= t(".purify_total") %></th><td><%= zakat_money(@result.purify_total) %></td></tr>
-        </tbody>
-      </table>
-    </section>
+    <% unless @figures_hidden %>
+      <section class="space-y-2">
+        <h2 class="font-medium"><%= t(".totals") %></h2>
+        <table class="w-full text-sm">
+          <tbody>
+            <tr><th class="text-left text-secondary font-normal py-1"><%= t(".zakatable_total") %></th><td><%= zakat_money(@result.zakatable_total) %></td></tr>
+            <tr><th class="text-left text-secondary font-normal py-1"><%= t(".add_back") %></th><td><%= zakat_money(@result.add_back) %></td></tr>
+            <tr><th class="text-left text-secondary font-normal py-1"><%= t(".deductible_total") %></th><td><%= zakat_money(@result.deductible_total) %></td></tr>
+            <tr><th class="text-left text-secondary font-normal py-1"><%= t(".net") %></th><td><%= zakat_money(@result.net) %></td></tr>
+            <tr><th class="text-left text-secondary font-normal py-1"><%= t(".zakat_due") %></th><td><%= zakat_money(@result.zakat_due) %></td></tr>
+            <tr><th class="text-left text-secondary font-normal py-1"><%= t(".already_paid") %></th><td><%= zakat_money(@result.already_paid) %></td></tr>
+            <tr><th class="text-left text-secondary font-normal py-1"><%= t(".remaining") %></th><td><%= zakat_money(@result.remaining) %></td></tr>
+            <tr><th class="text-left text-secondary font-normal py-1"><%= t(".purify_total") %></th><td><%= zakat_money(@result.purify_total) %></td></tr>
+          </tbody>
+        </table>
+      </section>
+    <% end %>
   <% end %>
 
   <% if @result.hawl_detail %>

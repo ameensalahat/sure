@@ -123,9 +123,34 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", zakat_path, count: 0
   end
 
+  test "an owner who has not set the shares sees the shares form and no totals" do
+    stub_result(status: :needs_ownership, madhhab: "hanafi", zakat_date: Date.new(2026, 6, 1), ownership_needed: [ @account ])
+
+    get zakat_url
+
+    assert_response :success
+    assert_includes response.body, I18n.t("zakat.show.statuses.needs_ownership")
+    assert_select "form[action=?]", zakat_ownership_path(@account) do
+      assert_select "input[name=?]", "zakat_ownership[members][#{users(:family_member).id}]"
+      assert_select "button[name=all_mine]"
+    end
+    assert_select "h2", text: I18n.t("zakat.show.totals"), count: 0
+  end
+
+  test "a member waiting for the owner sees who they wait for and no totals" do
+    theirs = @user.family.accounts.create!(name: "Their savings", accountable: Depository.new, balance: 1, currency: "USD", owner: users(:family_member))
+    stub_result(status: :waiting_for_owner, madhhab: "hanafi", zakat_date: Date.new(2026, 6, 1), waiting_on: [ theirs ])
+
+    get zakat_url
+
+    assert_response :success
+    assert_includes response.body, I18n.t("zakat.show.waiting_for_owner", owner: users(:family_member).display_name, account: "Their savings")
+    assert_select "h2", text: I18n.t("zakat.show.totals"), count: 0
+  end
+
   private
     def stub_result(**attrs)
-      defaults = Zakat::Result.members.index_with { nil }.merge(lines: [], pending_questions: [])
+      defaults = Zakat::Result.members.index_with { nil }.merge(lines: [], pending_questions: [], ownership_needed: [], waiting_on: [])
       Zakat::Calculator.any_instance.stubs(:result).returns(Zakat::Result.new(**defaults.merge(attrs)))
     end
 end

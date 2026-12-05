@@ -1,0 +1,18 @@
+<%# locals: (account:) %>
+<% ownership = account.ownership %>
+<%= styled_form_with url: zakat_ownership_path(account), method: :patch, scope: :zakat_ownership, class: "space-y-3" do |form| %>
+  <p class="text-sm font-medium"><%= t("zakat.ownerships.form.title", account: account.name) %></p>
+  <% account.account_shares.includes(:user).each do |share| %>
+    <div class="flex items-center justify-between gap-4">
+      <label for="zakat_ownership_<%= account.id %>_<%= share.user_id %>" class="text-sm"><%= share.user.display_name %></label>
+      <input type="number" id="zakat_ownership_<%= account.id %>_<%= share.user_id %>" name="zakat_ownership[members][<%= share.user_id %>]"
+             value="<%= ownership.member_percents[share.user_id]&.to_s("F") %>" min="0" max="100" step="0.01" autocomplete="off"
+             class="text-sm border border-primary rounded-lg px-3 py-1.5 bg-container text-primary w-24 text-right">
+    </div>
+  <% end %>
+  <p class="text-xs text-secondary"><%= t("zakat.ownerships.form.owner_keeps", percent: number_to_percentage(ownership.owner_percent, strip_insignificant_zeros: true)) %></p>
+  <div class="flex gap-2">
+    <%= form.submit t("zakat.ownerships.form.save") %>
+    <%= render DS::Button.new(text: t("zakat.ownerships.form.all_mine"), type: "submit", name: "all_mine", value: "1", variant: :secondary) %>
+  </div>
+<% end %>

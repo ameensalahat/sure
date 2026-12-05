@@ -65,6 +65,15 @@ class Zakat::Calculator
         end
       end
 
+      # Shares come before any figure: an owner who has not set the split of a
+      # shared zakatable account, or a member waiting for one, sees the lines
+      # and nothing else.
+      split = Zakat::OwnershipQuestions.new(user: user, family: family, lines: rows, valuation: valuation, rule_set: rule_set)
+      pending_questions = Zakat::Questions.new(user: user, family: family, accounts: accounts, settings: settings, valuation: valuation).pending
+      lines_only = { madhhab: settings.madhhab, lines: rows, ownership: percents, pending_questions: pending_questions }
+      return build(:needs_ownership, ownership_needed: split.for_owner, **lines_only) if split.for_owner.any?
+      return build(:waiting_for_owner, waiting_on: split.waiting_on, **lines_only) if split.waiting_on.any?
+
       deducts = rule_set.deduct_debts?
       zakatable_total = total(rows, :zakatable)
       deductible_total = deducts ? total(rows, :deductible) : zero
@@ -87,7 +96,7 @@ class Zakat::Calculator
       base = {
         madhhab: settings.madhhab, lines: rows, ownership: percents,
         gross_assets: gross_assets(accounts, percents, valuation),
-        pending_questions: Zakat::Questions.new(user: user, family: family, accounts: accounts, settings: settings, valuation: valuation).pending,
+        pending_questions: pending_questions,
         zakatable_total: zakatable_total, deductible_total: deductible_total, purify_total: total(rows, :purify),
         nisab: nisab.threshold, nisab_detail: nisab.detail, start_date: hawl.start_date
       }

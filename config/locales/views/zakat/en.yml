@@ -24,6 +24,8 @@ en:
         disabled: Zakat is turned off
         missing_settings: Choose a nisab basis and a zakat date in the settings
         missing_prices: Prices are missing
+        needs_ownership: Set who owns the shared accounts below to see your zakat
+        waiting_for_owner: Waiting for an account owner to set the shares
       reasons:
         below_nisab_at_start: Net wealth was below nisab at the start of the year
         below_nisab_at_end: Net wealth is below nisab on the zakat date
@@ -78,6 +80,7 @@ en:
       nisab_at_end: Nisab at end
       reached_zero_on: Reached zero on
       purify_interest: Give away interest
+      waiting_for_owner: "Waiting for %{owner} to set the shares of %{account}"
       record_payment: Record a zakat payment
       payment_account: Paid from
       payment_amount: Amount
@@ -108,6 +111,17 @@ en:
       create:
         success: Zakat payment recorded
         invalid: The payment was not recorded. Check the account, amount and date.
+    ownerships:
+      form:
+        title: "Who owns %{account}?"
+        owner_keeps: "You keep %{percent}"
+        save: Save shares
+        all_mine: All mine (100%)
+      update:
+        success: Shares saved
+        not_owner: Only the account owner sets the shares
+        not_found: Account not found
+        invalid: "Shares were not saved: %{error}"
     explanation:
       treatments:
         zakatable: Counted in your zakat at 2.5%.
