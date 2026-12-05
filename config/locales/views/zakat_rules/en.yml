@@ -16,3 +16,46 @@ en:
       create:
         success: Interest purification recorded
         invalid: The purification was not recorded. Check the account, amount and date.
+    answers:
+      form:
+        no_answer: Not answered
+        description: Describe it (only for "Other / not sure")
+        submit: Save answer
+      update:
+        success: Answer saved
+        invalid: The answer was not saved. Check the account and the choice.
+      questions:
+        other_asset_kind:
+          label: What is %{name}?
+          options:
+            receivable: Money owed to me
+            cheque: Cheque received
+            deposit: Refundable deposit
+            trade_goods: Goods held for resale
+            gold: Physical gold
+            silver: Physical silver
+            belongings: Personal belongings or collectibles
+            work_equipment: Equipment used for work
+            store_credit: Gift card or store credit
+            other: Other / not sure
+        repayment_expected:
+          label: Do you expect %{name} to be repaid?
+          options:
+            "yes": "Yes"
+            "no": "No"
+        hold_to_sell:
+          label: Do you hold %{name} to sell?
+          options:
+            "yes": "Yes"
+            "no": "No"
+        metal_intent:
+          label: What is %{name} for?
+          options:
+            wear: To wear
+            save: To save
+            sell: To sell
+        share_intent:
+          label: How do you hold %{name}?
+          options:
+            trading: To trade (sell when the price is right)
+            long_term: Long term (for dividends or growth)

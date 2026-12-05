@@ -2,16 +2,707 @@
 # A bank not in this list is treated as conventional.
 #
 # Every entry needs at least one source URL that was opened and confirms the
-# bank is fully Islamic. Domains are lower-case, without "www.". Entry shape:
+# bank is fully Islamic. Domains are lower-case, without "www.", and only
+# listed when a source gives them and no other entity shares them.
+#
 #   - name: Example Islamic Bank
 #     aliases: [ "Example Islamic" ]
 #     domains: [ example-islamic.com ]
 #     country: PS
 #     sources: [ "https://example-islamic.com/about" ]
 #
-# Pending review, in this order: Palestine, Jordan, GCC, Egypt, Turkey
-# (participation banks), Malaysia, Indonesia, Pakistan, UK. No entry has been
-# added yet because no source page could be opened to confirm it.
-version: 1
-last_reviewed: 2026-12-04
-institutions: []
+# Turkish entries come from the member list of the Participation Banks
+# Association of Turkey (TKBB); Malaysian entries from Bank Negara Malaysia's
+# directory of licensed Islamic banks.
+version: 2
+last_reviewed: 2026-12-05
+institutions:
+  - name: "Arab Islamic Bank"
+    aliases: [ "البنك الإسلامي العربي" ]
+    domains: []
+    country: PS
+    sources:
+      - "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D8%A8%D9%86%D9%83_%D8%A7%D9%84%D8%A5%D8%B3%D9%84%D8%A7%D9%85%D9%8A_%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A"
+  - name: "Palestine Islamic Bank"
+    aliases: [ "البنك الإسلامي الفلسطيني" ]
+    domains: []
+    country: PS
+    sources:
+      - "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D8%A8%D9%86%D9%83_%D8%A7%D9%84%D8%A5%D8%B3%D9%84%D8%A7%D9%85%D9%8A_%D8%A7%D9%84%D9%81%D9%84%D8%B3%D8%B7%D9%8A%D9%86%D9%8A"
+  - name: "Jordan Islamic Bank"
+    aliases: [ "البنك الإسلامي الأردني" ]
+    domains: [ jordanislamicbank.com ]
+    country: JO
+    sources:
+      - "https://en.wikipedia.org/wiki/List_of_banks_in_Jordan"
+      - "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D8%A8%D9%86%D9%83_%D8%A7%D9%84%D8%A5%D8%B3%D9%84%D8%A7%D9%85%D9%8A_%D8%A7%D9%84%D8%A3%D8%B1%D8%AF%D9%86%D9%8A"
+  - name: "Islamic International Arab Bank"
+    aliases: []
+    domains: [ iiabank.com.jo ]
+    country: JO
+    sources:
+      - "https://en.wikipedia.org/wiki/Islamic_International_Arab_Bank"
+      - "https://en.wikipedia.org/wiki/List_of_banks_in_Jordan"
+  - name: "Safwa Islamic Bank"
+    aliases: []
+    domains: [ safwabank.com ]
+    country: JO
+    sources:
+      - "https://en.wikipedia.org/wiki/List_of_banks_in_Jordan"
+  - name: "Al Rajhi Bank Jordan"
+    aliases: []
+    domains: [ alrajhibank.com.jo ]
+    country: JO
+    sources:
+      - "https://en.wikipedia.org/wiki/List_of_banks_in_Jordan"
+  - name: "Al Rajhi Bank"
+    aliases: [ "Alrajhi Bank" ]
+    domains: [ alrajhibank.com.sa ]
+    country: SA
+    sources:
+      - "https://en.wikipedia.org/wiki/Al_Rajhi_Bank"
+  - name: "Alinma Bank"
+    aliases: []
+    domains: [ alinma.com ]
+    country: SA
+    sources:
+      - "https://en.wikipedia.org/wiki/Alinma_Bank"
+  - name: "Bank Albilad"
+    aliases: []
+    domains: [ bankalbilad.com ]
+    country: SA
+    sources:
+      - "https://en.wikipedia.org/wiki/Bank_Albilad"
+  - name: "Kuwait Finance House"
+    aliases: []
+    domains: [ kfh.com ]
+    country: KW
+    sources:
+      - "https://en.wikipedia.org/wiki/Kuwait_Finance_House"
+      - "https://en.wikipedia.org/wiki/List_of_banks_in_Kuwait"
+  - name: "Boubyan Bank"
+    aliases: []
+    domains: [ bankboubyan.com ]
+    country: KW
+    sources:
+      - "https://en.wikipedia.org/wiki/Boubyan_Bank"
+      - "https://en.wikipedia.org/wiki/List_of_banks_in_Kuwait"
+  - name: "Kuwait International Bank"
+    aliases: []
+    domains: [ kib.com.kw ]
+    country: KW
+    sources:
+      - "https://en.wikipedia.org/wiki/Kuwait_International_Bank"
+      - "https://en.wikipedia.org/wiki/List_of_banks_in_Kuwait"
+  - name: "Warba Bank"
+    aliases: [ "بنك وربة" ]
+    domains: []
+    country: KW
+    sources:
+      - "https://en.wikipedia.org/wiki/List_of_banks_in_Kuwait"
+      - "https://ar.wikipedia.org/wiki/%D8%A8%D9%86%D9%83_%D9%88%D8%B1%D8%A8%D8%A9"
+  - name: "Dubai Islamic Bank"
+    aliases: [ "بنك دبي الإسلامي" ]
+    domains: [ dib.ae ]
+    country: AE
+    sources:
+      - "https://en.wikipedia.org/wiki/Dubai_Islamic_Bank"
+      - "https://en.wikipedia.org/wiki/List_of_banks_in_the_United_Arab_Emirates"
+  - name: "Abu Dhabi Islamic Bank"
+    aliases: [ "مصرف أبوظبي الإسلامي" ]
+    domains: [ adib.ae ]
+    country: AE
+    sources:
+      - "https://en.wikipedia.org/wiki/Abu_Dhabi_Islamic_Bank"
+      - "https://en.wikipedia.org/wiki/List_of_banks_in_the_United_Arab_Emirates"
+  - name: "Emirates Islamic"
+    aliases: [ "Emirates Islamic Bank", "الإمارات الإسلامي" ]
+    domains: [ emiratesislamic.ae ]
+    country: AE
+    sources:
+      - "https://en.wikipedia.org/wiki/Emirates_Islamic"
+      - "https://en.wikipedia.org/wiki/List_of_banks_in_the_United_Arab_Emirates"
+  - name: "Sharjah Islamic Bank"
+    aliases: [ "مصرف الشارقة الإسلامي" ]
+    domains: [ sib.ae ]
+    country: AE
+    sources:
+      - "https://en.wikipedia.org/wiki/Sharjah_Islamic_Bank"
+      - "https://en.wikipedia.org/wiki/List_of_banks_in_the_United_Arab_Emirates"
+  - name: "Al Hilal Bank"
+    aliases: []
+    domains: [ alhilalbank.ae ]
+    country: AE
+    sources:
+      - "https://en.wikipedia.org/wiki/Al_Hilal_Bank"
+  - name: "Ruya Community Islamic Bank"
+    aliases: [ "مصرف رويا المحلي الإسلامي" ]
+    domains: []
+    country: AE
+    sources:
+      - "https://en.wikipedia.org/wiki/List_of_banks_in_the_United_Arab_Emirates"
+  - name: "Qatar Islamic Bank"
+    aliases: []
+    domains: [ qib.com.qa ]
+    country: QA
+    sources:
+      - "https://en.wikipedia.org/wiki/Qatar_Islamic_Bank"
+      - "https://en.wikipedia.org/wiki/List_of_banks_in_Qatar"
+  - name: "Qatar International Islamic Bank"
+    aliases: []
+    domains: [ qiib.com.qa ]
+    country: QA
+    sources:
+      - "https://en.wikipedia.org/wiki/List_of_banks_in_Qatar"
+  - name: "Masraf Al Rayan"
+    aliases: [ "مصرف الريان" ]
+    domains: []
+    country: QA
+    sources:
+      - "https://ar.wikipedia.org/wiki/%D9%85%D8%B5%D8%B1%D9%81_%D8%A7%D9%84%D8%B1%D9%8A%D8%A7%D9%86"
+  - name: "Dukhan Bank"
+    aliases: []
+    domains: [ dukhanbank.com ]
+    country: QA
+    sources:
+      - "https://en.wikipedia.org/wiki/Dukhan_Bank"
+  - name: "Bahrain Islamic Bank"
+    aliases: []
+    domains: [ bisb.com ]
+    country: BH
+    sources:
+      - "https://en.wikipedia.org/wiki/Bahrain_Islamic_Bank"
+      - "https://en.wikipedia.org/wiki/List_of_banks_in_Bahrain"
+  - name: "Al Salam Bank"
+    aliases: [ "Al Salam Bank B.S.C." ]
+    domains: [ alsalambank.com ]
+    country: BH
+    sources:
+      - "https://en.wikipedia.org/wiki/List_of_banks_in_Bahrain"
+  - name: "Al Baraka Islamic Bank"
+    aliases: [ "Al Baraka Islamic Bank B.S.C." ]
+    domains: [ albaraka.bh ]
+    country: BH
+    sources:
+      - "https://en.wikipedia.org/wiki/List_of_banks_in_Bahrain"
+  - name: "Khaleeji Commercial Bank"
+    aliases: [ "Khaleeji Bank" ]
+    domains: [ khaleeji.bank, khcbonline.com ]
+    country: BH
+    sources:
+      - "https://en.wikipedia.org/wiki/Khaleeji_Commercial_Bank"
+      - "https://en.wikipedia.org/wiki/List_of_banks_in_Bahrain"
+  - name: "Kuwait Finance House Bahrain"
+    aliases: [ "KFH Bahrain" ]
+    domains: [ kfh.bh ]
+    country: BH
+    sources:
+      - "https://en.wikipedia.org/wiki/List_of_banks_in_Bahrain"
+  - name: "Ithmaar Bank"
+    aliases: []
+    domains: [ ithmaarbank.com ]
+    country: BH
+    sources:
+      - "https://en.wikipedia.org/wiki/List_of_banks_in_Bahrain"
+  - name: "Bank Al-Khair"
+    aliases: []
+    domains: [ bankalkhair.com ]
+    country: BH
+    sources:
+      - "https://en.wikipedia.org/wiki/List_of_banks_in_Bahrain"
+  - name: "ABC Islamic Bank"
+    aliases: []
+    domains: []
+    country: BH
+    sources:
+      - "https://en.wikipedia.org/wiki/List_of_banks_in_Bahrain"
+  - name: "BOK International"
+    aliases: []
+    domains: [ bokintl.com ]
+    country: BH
+    sources:
+      - "https://en.wikipedia.org/wiki/List_of_banks_in_Bahrain"
+  - name: "Alizz Islamic Bank"
+    aliases: []
+    domains: [ alizzislamic.com ]
+    country: OM
+    sources:
+      - "https://en.wikipedia.org/wiki/Alizz_Islamic_Bank"
+  - name: "Faisal Islamic Bank of Egypt"
+    aliases: [ "بنك فيصل الإسلامي المصري" ]
+    domains: [ faisalbank.com.eg ]
+    country: EG
+    sources:
+      - "https://en.wikipedia.org/wiki/Faisal_Islamic_Bank_of_Egypt"
+      - "https://en.wikipedia.org/wiki/List_of_banks_in_Egypt"
+  - name: "Abu Dhabi Islamic Bank Egypt"
+    aliases: []
+    domains: []
+    country: EG
+    sources:
+      - "https://en.wikipedia.org/wiki/List_of_banks_in_Egypt"
+  - name: "Al Baraka Bank Egypt"
+    aliases: []
+    domains: []
+    country: EG
+    sources:
+      - "https://en.wikipedia.org/wiki/List_of_banks_in_Egypt"
+  - name: "Faisal Islamic Bank of Sudan"
+    aliases: []
+    domains: [ fibsudan.com ]
+    country: SD
+    sources:
+      - "https://en.wikipedia.org/wiki/Faisal_Islamic_Bank_of_Sudan"
+  - name: "Tadhamon Bank"
+    aliases: [ "Tadhamon International Islamic Bank" ]
+    domains: [ tadhamonbank.com ]
+    country: YE
+    sources:
+      - "https://en.wikipedia.org/wiki/Tadhamon_Bank"
+  - name: "Iraqi Islamic Bank"
+    aliases: []
+    domains: [ iraqiislamicb.iq ]
+    country: IQ
+    sources:
+      - "https://en.wikipedia.org/wiki/Iraqi_Islamic_Bank"
+  - name: "Cham Bank"
+    aliases: []
+    domains: [ chambank.com ]
+    country: SY
+    sources:
+      - "https://en.wikipedia.org/wiki/Cham_Bank"
+  - name: "Banque Zitouna"
+    aliases: []
+    domains: []
+    country: TN
+    sources:
+      - "https://en.wikipedia.org/wiki/Banque_Zitouna"
+  - name: "Albaraka Türk"
+    aliases: [ "Albaraka Türk Katılım Bankası" ]
+    domains: [ albarakaturk.com.tr, albaraka.com.tr ]
+    country: TR
+    sources:
+      - "https://en.wikipedia.org/wiki/Albaraka_T%C3%BCrk"
+      - "https://www.tkbb.org.tr/"
+  - name: "Ziraat Katılım"
+    aliases: [ "Ziraat Katılım Bankası" ]
+    domains: [ ziraatkatilim.com.tr ]
+    country: TR
+    sources:
+      - "https://en.wikipedia.org/wiki/Ziraat_Kat%C4%B1l%C4%B1m"
+      - "https://www.tkbb.org.tr/"
+  - name: "Kuveyt Türk"
+    aliases: [ "Kuveyt Türk Katılım Bankası", "Kuwait Turkish Participation Bank" ]
+    domains: [ kuveytturk.com.tr ]
+    country: TR
+    sources:
+      - "https://www.tkbb.org.tr/"
+      - "https://en.wikipedia.org/wiki/List_of_banks_in_Bahrain"
+  - name: "Türkiye Finans"
+    aliases: [ "Türkiye Finans Katılım Bankası" ]
+    domains: [ turkiyefinans.com.tr ]
+    country: TR
+    sources:
+      - "https://www.tkbb.org.tr/"
+  - name: "Vakıf Katılım"
+    aliases: [ "Vakıf Katılım Bankası" ]
+    domains: [ vakifkatilim.com.tr ]
+    country: TR
+    sources:
+      - "https://www.tkbb.org.tr/"
+  - name: "Emlak Katılım"
+    aliases: [ "Emlak Katılım Bankası" ]
+    domains: [ emlakkatilim.com.tr ]
+    country: TR
+    sources:
+      - "https://www.tkbb.org.tr/"
+  - name: "Dünya Katılım"
+    aliases: [ "Dünya Katılım Bankası" ]
+    domains: [ dunyakatilim.com.tr ]
+    country: TR
+    sources:
+      - "https://www.tkbb.org.tr/"
+  - name: "Adil Katılım"
+    aliases: [ "Adil Katılım Bankası" ]
+    domains: [ adilkatilim.com.tr ]
+    country: TR
+    sources:
+      - "https://www.tkbb.org.tr/"
+  - name: "Hayat Finans"
+    aliases: [ "Hayat Finans Katılım Bankası" ]
+    domains: [ hayatfinans.com.tr ]
+    country: TR
+    sources:
+      - "https://www.tkbb.org.tr/"
+  - name: "TOM Katılım"
+    aliases: [ "TOM Katılım Bankası", "TOM Bank" ]
+    domains: [ tombank.com.tr ]
+    country: TR
+    sources:
+      - "https://www.tkbb.org.tr/"
+  - name: "İktisat Katılım"
+    aliases: [ "İktisat Katılım Bankası" ]
+    domains: [ iktisatkatilim.com.tr ]
+    country: TR
+    sources:
+      - "https://www.tkbb.org.tr/"
+  - name: "Meezan Bank"
+    aliases: []
+    domains: [ meezanbank.com ]
+    country: PK
+    sources:
+      - "https://en.wikipedia.org/wiki/Meezan_Bank"
+  - name: "BankIslami"
+    aliases: [ "BankIslami Pakistan" ]
+    domains: [ bankislami.com.pk ]
+    country: PK
+    sources:
+      - "https://en.wikipedia.org/wiki/BankIslami_Pakistan"
+  - name: "Dubai Islamic Bank Pakistan"
+    aliases: []
+    domains: []
+    country: PK
+    sources:
+      - "https://en.wikipedia.org/wiki/Dubai_Islamic_Bank_Pakistan"
+  - name: "Al Baraka Bank Pakistan"
+    aliases: []
+    domains: [ albaraka.com.pk ]
+    country: PK
+    sources:
+      - "https://en.wikipedia.org/wiki/Al_Baraka_Bank_Pakistan"
+  - name: "Faysal Bank"
+    aliases: []
+    domains: [ faysalbank.com ]
+    country: PK
+    sources:
+      - "https://en.wikipedia.org/wiki/Faysal_Bank"
+  - name: "Bank Makramah"
+    aliases: []
+    domains: [ bankmakramah.com ]
+    country: PK
+    sources:
+      - "https://en.wikipedia.org/wiki/Bank_Makramah"
+  - name: "Islami Bank Bangladesh"
+    aliases: []
+    domains: [ islamibankbd.com ]
+    country: BD
+    sources:
+      - "https://en.wikipedia.org/wiki/Islami_Bank_Bangladesh"
+      - "https://en.wikipedia.org/wiki/List_of_banks_in_Bangladesh"
+  - name: "Al-Arafah Islami Bank"
+    aliases: []
+    domains: [ aibl.com.bd ]
+    country: BD
+    sources:
+      - "https://en.wikipedia.org/wiki/Al-Arafah_Islami_Bank"
+      - "https://en.wikipedia.org/wiki/List_of_banks_in_Bangladesh"
+  - name: "Shahjalal Islami Bank"
+    aliases: []
+    domains: [ sjiblbd.com ]
+    country: BD
+    sources:
+      - "https://en.wikipedia.org/wiki/Shahjalal_Islami_Bank"
+      - "https://en.wikipedia.org/wiki/List_of_banks_in_Bangladesh"
+  - name: "Social Islami Bank"
+    aliases: []
+    domains: [ siblbd.com ]
+    country: BD
+    sources:
+      - "https://en.wikipedia.org/wiki/Social_Islami_Bank"
+  - name: "Union Bank Bangladesh"
+    aliases: []
+    domains: [ unionbank.com.bd ]
+    country: BD
+    sources:
+      - "https://en.wikipedia.org/wiki/Union_Bank_(Bangladesh)"
+  - name: "Global Islami Bank"
+    aliases: []
+    domains: [ globalislamibankbd.com ]
+    country: BD
+    sources:
+      - "https://en.wikipedia.org/wiki/Global_Islami_Bank"
+  - name: "ICB Islamic Bank"
+    aliases: []
+    domains: [ icbislamic-bd.com ]
+    country: BD
+    sources:
+      - "https://en.wikipedia.org/wiki/ICB_Islamic_Bank"
+      - "https://en.wikipedia.org/wiki/List_of_banks_in_Bangladesh"
+  - name: "Standard Bank Bangladesh"
+    aliases: [ "Standard Islami Bank" ]
+    domains: [ standardbankbd.com ]
+    country: BD
+    sources:
+      - "https://en.wikipedia.org/wiki/Standard_Bank_(Bangladesh)"
+      - "https://en.wikipedia.org/wiki/List_of_banks_in_Bangladesh"
+  - name: "Al Rayan Bank"
+    aliases: [ "AlRayan Bank UK" ]
+    domains: [ alrayanbank.co.uk ]
+    country: GB
+    sources:
+      - "https://en.wikipedia.org/wiki/Al_Rayan_Bank"
+  - name: "Gatehouse Bank"
+    aliases: []
+    domains: [ gatehousebank.com ]
+    country: GB
+    sources:
+      - "https://en.wikipedia.org/wiki/Gatehouse_Bank"
+  - name: "Bank of London and The Middle East"
+    aliases: [ "BLME" ]
+    domains: [ blme.com ]
+    country: GB
+    sources:
+      - "https://en.wikipedia.org/wiki/Bank_of_London_and_The_Middle_East"
+  - name: "Bank Islam Brunei Darussalam"
+    aliases: []
+    domains: [ bibd.com.bn ]
+    country: BN
+    sources:
+      - "https://en.wikipedia.org/wiki/Bank_Islam_Brunei_Darussalam"
+  - name: "Maldives Islamic Bank"
+    aliases: []
+    domains: [ mib.com.mv ]
+    country: MV
+    sources:
+      - "https://en.wikipedia.org/wiki/Maldives_Islamic_Bank"
+  - name: "Amana Bank"
+    aliases: [ "Amana Bank PLC" ]
+    domains: [ amanabank.lk ]
+    country: LK
+    sources:
+      - "https://en.wikipedia.org/wiki/Amana_Bank_(Sri_Lanka)"
+  - name: "Al-Amanah Islamic Bank"
+    aliases: [ "Al-Amanah Islamic Investment Bank of the Philippines" ]
+    domains: [ amanahbank.gov.ph ]
+    country: PH
+    sources:
+      - "https://en.wikipedia.org/wiki/Al-Amanah_Islamic_Bank"
+  - name: "Islamic Bank of Thailand"
+    aliases: []
+    domains: [ ibank.co.th ]
+    country: TH
+    sources:
+      - "https://en.wikipedia.org/wiki/Islamic_Bank_of_Thailand"
+  - name: "Bosna Bank International"
+    aliases: []
+    domains: [ bbi.ba ]
+    country: BA
+    sources:
+      - "https://en.wikipedia.org/wiki/Bosna_Bank_International"
+  - name: "Jaiz Bank"
+    aliases: []
+    domains: [ jaizbankplc.com ]
+    country: NG
+    sources:
+      - "https://en.wikipedia.org/wiki/Jaiz_Bank"
+  - name: "Lotus Bank"
+    aliases: []
+    domains: [ lotusbank.com ]
+    country: NG
+    sources:
+      - "https://en.wikipedia.org/wiki/Lotus_Bank"
+  - name: "TAJBank"
+    aliases: []
+    domains: [ tajbank.com ]
+    country: NG
+    sources:
+      - "https://en.wikipedia.org/wiki/TAJBank"
+  - name: "Gulf African Bank"
+    aliases: []
+    domains: [ gulfafricanbank.com ]
+    country: KE
+    sources:
+      - "https://en.wikipedia.org/wiki/Gulf_African_Bank"
+  - name: "Premier Bank Kenya"
+    aliases: [ "First Community Bank" ]
+    domains: [ firstcommunitybank.co.ke ]
+    country: KE
+    sources:
+      - "https://en.wikipedia.org/wiki/First_Community_Bank"
+  - name: "Salaam Somali Bank"
+    aliases: []
+    domains: [ salaambank.so ]
+    country: SO
+    sources:
+      - "https://en.wikipedia.org/wiki/Salaam_Somali_Bank"
+  - name: "Bank Syariah Indonesia"
+    aliases: []
+    domains: []
+    country: ID
+    sources:
+      - "https://en.wikipedia.org/wiki/List_of_banks_in_Indonesia"
+  - name: "Bank Syariah Nasional"
+    aliases: []
+    domains: []
+    country: ID
+    sources:
+      - "https://en.wikipedia.org/wiki/List_of_banks_in_Indonesia"
+  - name: "Bank Aceh Syariah"
+    aliases: []
+    domains: []
+    country: ID
+    sources:
+      - "https://en.wikipedia.org/wiki/List_of_banks_in_Indonesia"
+  - name: "Bank BJB Syariah"
+    aliases: []
+    domains: []
+    country: ID
+    sources:
+      - "https://en.wikipedia.org/wiki/List_of_banks_in_Indonesia"
+  - name: "Bank BRK Syariah"
+    aliases: []
+    domains: []
+    country: ID
+    sources:
+      - "https://en.wikipedia.org/wiki/List_of_banks_in_Indonesia"
+  - name: "Bank NTB Syariah"
+    aliases: []
+    domains: []
+    country: ID
+    sources:
+      - "https://en.wikipedia.org/wiki/List_of_banks_in_Indonesia"
+  - name: "Bank Aladin Syariah"
+    aliases: []
+    domains: []
+    country: ID
+    sources:
+      - "https://en.wikipedia.org/wiki/List_of_banks_in_Indonesia"
+  - name: "Bank BCA Syariah"
+    aliases: []
+    domains: []
+    country: ID
+    sources:
+      - "https://en.wikipedia.org/wiki/List_of_banks_in_Indonesia"
+  - name: "Bank BTPN Syariah"
+    aliases: []
+    domains: []
+    country: ID
+    sources:
+      - "https://en.wikipedia.org/wiki/List_of_banks_in_Indonesia"
+  - name: "KB Bank Syariah"
+    aliases: []
+    domains: []
+    country: ID
+    sources:
+      - "https://en.wikipedia.org/wiki/List_of_banks_in_Indonesia"
+  - name: "Bank Mega Syariah"
+    aliases: []
+    domains: []
+    country: ID
+    sources:
+      - "https://en.wikipedia.org/wiki/List_of_banks_in_Indonesia"
+  - name: "Bank Muamalat Indonesia"
+    aliases: [ "P.T Bank Muamalat Indonesia Tbk" ]
+    domains: []
+    country: ID
+    sources:
+      - "https://en.wikipedia.org/wiki/List_of_banks_in_Indonesia"
+      - "https://www.bnm.gov.my/directories/financial-service-providers-fsp-directory/"
+  - name: "Bank Nano Syariah"
+    aliases: []
+    domains: []
+    country: ID
+    sources:
+      - "https://en.wikipedia.org/wiki/List_of_banks_in_Indonesia"
+  - name: "Panin Dubai Syariah Bank"
+    aliases: []
+    domains: []
+    country: ID
+    sources:
+      - "https://en.wikipedia.org/wiki/List_of_banks_in_Indonesia"
+  - name: "Affin Islamic Bank Berhad"
+    aliases: [ "Affin Islamic Bank" ]
+    domains: []
+    country: MY
+    sources:
+      - "https://www.bnm.gov.my/directories/financial-service-providers-fsp-directory/"
+  - name: "Al Rajhi Banking & Investment Corporation (Malaysia) Berhad"
+    aliases: [ "Al Rajhi Banking & Investment Corporation (Malaysia)" ]
+    domains: []
+    country: MY
+    sources:
+      - "https://www.bnm.gov.my/directories/financial-service-providers-fsp-directory/"
+  - name: "Alliance Islamic Bank Berhad"
+    aliases: [ "Alliance Islamic Bank" ]
+    domains: []
+    country: MY
+    sources:
+      - "https://www.bnm.gov.my/directories/financial-service-providers-fsp-directory/"
+  - name: "AmBank Islamic Berhad"
+    aliases: [ "AmBank Islamic" ]
+    domains: []
+    country: MY
+    sources:
+      - "https://www.bnm.gov.my/directories/financial-service-providers-fsp-directory/"
+  - name: "Bank Islam Malaysia Berhad"
+    aliases: [ "Bank Islam Malaysia" ]
+    domains: []
+    country: MY
+    sources:
+      - "https://www.bnm.gov.my/directories/financial-service-providers-fsp-directory/"
+  - name: "Bank Muamalat Malaysia Berhad"
+    aliases: [ "Bank Muamalat Malaysia" ]
+    domains: []
+    country: MY
+    sources:
+      - "https://www.bnm.gov.my/directories/financial-service-providers-fsp-directory/"
+  - name: "CIMB Islamic Bank Berhad"
+    aliases: [ "CIMB Islamic Bank" ]
+    domains: []
+    country: MY
+    sources:
+      - "https://www.bnm.gov.my/directories/financial-service-providers-fsp-directory/"
+  - name: "Hong Leong Islamic Bank Berhad"
+    aliases: [ "Hong Leong Islamic Bank" ]
+    domains: []
+    country: MY
+    sources:
+      - "https://www.bnm.gov.my/directories/financial-service-providers-fsp-directory/"
+  - name: "HSBC Amanah Malaysia Berhad"
+    aliases: [ "HSBC Amanah Malaysia" ]
+    domains: []
+    country: MY
+    sources:
+      - "https://www.bnm.gov.my/directories/financial-service-providers-fsp-directory/"
+  - name: "Kuwait Finance House (Malaysia) Berhad"
+    aliases: [ "Kuwait Finance House (Malaysia)" ]
+    domains: []
+    country: MY
+    sources:
+      - "https://www.bnm.gov.my/directories/financial-service-providers-fsp-directory/"
+  - name: "Maybank Islamic Berhad"
+    aliases: [ "Maybank Islamic" ]
+    domains: []
+    country: MY
+    sources:
+      - "https://www.bnm.gov.my/directories/financial-service-providers-fsp-directory/"
+  - name: "MBSB Bank Berhad"
+    aliases: [ "MBSB Bank" ]
+    domains: []
+    country: MY
+    sources:
+      - "https://www.bnm.gov.my/directories/financial-service-providers-fsp-directory/"
+  - name: "OCBC Al-Amin Bank Berhad"
+    aliases: [ "OCBC Al-Amin Bank" ]
+    domains: []
+    country: MY
+    sources:
+      - "https://www.bnm.gov.my/directories/financial-service-providers-fsp-directory/"
+  - name: "Public Islamic Bank Berhad"
+    aliases: [ "Public Islamic Bank" ]
+    domains: []
+    country: MY
+    sources:
+      - "https://www.bnm.gov.my/directories/financial-service-providers-fsp-directory/"
+  - name: "RHB Islamic Bank Berhad"
+    aliases: [ "RHB Islamic Bank" ]
+    domains: []
+    country: MY
+    sources:
+      - "https://www.bnm.gov.my/directories/financial-service-providers-fsp-directory/"
+  - name: "Standard Chartered Saadiq Berhad"
+    aliases: [ "Standard Chartered Saadiq" ]
+    domains: []
+    country: MY
+    sources:
+      - "https://www.bnm.gov.my/directories/financial-service-providers-fsp-directory/"
