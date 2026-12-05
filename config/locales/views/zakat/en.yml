@@ -16,6 +16,10 @@ en:
         already_paid: Paid in that year
         remaining: Still owed
         total_remaining: Total still owed
+        years_count:
+          one: Across 1 zakat year
+          other: "Across %{count} zakat years"
+        from: from
         back: Back to zakat
     nav: Zakat
     shared:
@@ -211,11 +215,8 @@ en:
         needs_answer: Not counted until you answer a question about it.
         purify: Interest is not yours to keep. Give it away in full; it is not zakat and is not counted.
       reasons:
-        assumed_personal_use: Taken to be for personal use, which carries no zakat.
-        assumed_work_use: Taken to be used for your work, which carries no zakat. Answer the question if you hold it to sell.
         held_for_sale: You hold it to sell, so it is zakatable at its value.
         personal_use: You keep it for your own use, so it carries no zakat.
-        repayment_expected: Money owed to you that you expect to be repaid is zakatable.
         trade_goods: Goods held for resale are zakatable at their value.
         trading: Shares bought to trade are zakatable at their market value.
         work_equipment: Equipment you use for work carries no zakat.

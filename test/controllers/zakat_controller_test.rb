@@ -190,8 +190,8 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
 
     get zakat_url
 
-    assert_includes response.body, I18n.t("zakat.show.upcoming", date: Date.new(2027, 5, 21))
-    assert_includes response.body, ERB::Util.html_escape(I18n.t("zakat.show.estimate_early", date: Date.new(2027, 5, 21)))
+    assert_includes response.body, I18n.t("zakat.show.upcoming", date: I18n.l(Date.new(2027, 5, 21), format: :long))
+    assert_includes response.body, ERB::Util.html_escape(I18n.t("zakat.show.estimate_early", date: I18n.l(Date.new(2027, 5, 21), format: :long)))
     assert_select "a[href=?]", zakat_past_years_path
   end
 
@@ -200,7 +200,7 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
 
     get zakat_url
 
-    assert_includes response.body, ERB::Util.html_escape(I18n.t("zakat.show.estimate_early", date: Date.new(2027, 5, 21)))
+    assert_includes response.body, ERB::Util.html_escape(I18n.t("zakat.show.estimate_early", date: I18n.l(Date.new(2027, 5, 21), format: :long)))
   end
 
   private

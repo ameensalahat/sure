@@ -1,6 +1,6 @@
 <%= content_for :page_title, t("zakat.show.title") %>
 
-<% answered = @review_questions.count { |question| question.answer.present? } %>
+<% answered = @review_questions.count { |question| (question.answer.presence || question.suggested).present? } %>
 <div class="space-y-4 text-primary">
   <div class="flex flex-wrap items-end justify-between gap-4 pb-2">
     <div class="flex items-center gap-2">
@@ -20,7 +20,7 @@
     <div class="flex items-center gap-3">
       <div class="flex flex-1 gap-1" aria-hidden="true">
         <% @review_questions.each do |question| %>
-          <span class="h-1.5 flex-1 rounded-full <%= question.answer.present? ? "bg-success" : "bg-container-inset" %>"></span>
+          <span class="h-1.5 flex-1 rounded-full <%= (question.answer.presence || question.suggested).present? ? "bg-success" : "bg-container-inset" %>"></span>
         <% end %>
       </div>
       <span class="text-xs text-secondary tabular-nums"><%= t("zakat.show.answered_count", answered: answered, total: @review_questions.size) %></span>

@@ -5,7 +5,8 @@ module Zakat
   # wealth never reaching zero in between (a zero starts the search over).
   #
   # Accounts count as the rules classify them on `today`, at the user's
-  # share; held interest is not taken out. A hawl still running gives its
+  # share; held interest is not taken out. An account without an exchange
+  # rate on a day is not counted that day. A hawl still running gives its
   # future end date with complete: false. nil without a nisab basis, a
   # zakatable account or a nisab price.
   #
@@ -79,8 +80,10 @@ module Zakat
               cursors[account.id] += 1
             end
 
+            # No exchange rate that day: not counted, as the calculator
+            # leaves such a line uncounted.
             value = convert((latest[account.id] || 0) * share(account), account.currency, day)
-            return nil if value.nil?
+            next if value.nil?
 
             treatment == :deductible ? deductible += value : zakatable += value
           end
